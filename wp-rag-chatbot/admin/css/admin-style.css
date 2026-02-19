@@ -1,0 +1,809 @@
+/* =====================================================
+   WP RAG Chatbot — Admin Dashboard Styles
+   ===================================================== */
+
+:root {
+  --rag-primary: #6c63ff;
+  --rag-primary-dark: #5a52d5;
+  --rag-primary-light: #e8e7ff;
+  --rag-success: #10b981;
+  --rag-warning: #f59e0b;
+  --rag-danger: #ef4444;
+  --rag-info: #3b82f6;
+  --rag-bg: #f0f2f5;
+  --rag-card-bg: #ffffff;
+  --rag-text: #1f2937;
+  --rag-text-secondary: #6b7280;
+  --rag-border: #e5e7eb;
+  --rag-shadow: 0 1px 3px rgba(0, 0, 0, 0.1), 0 1px 2px rgba(0, 0, 0, 0.06);
+  --rag-shadow-lg:
+    0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+  --rag-radius: 12px;
+  --rag-radius-sm: 8px;
+}
+
+/* Page Layout */
+.wp-rag-admin {
+  margin: 20px 20px 20px 0;
+  font-family:
+    -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+.wp-rag-page-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--rag-text);
+  margin-bottom: 24px;
+}
+
+.wp-rag-page-title .dashicons {
+  font-size: 28px;
+  width: 28px;
+  height: 28px;
+  color: var(--rag-primary);
+}
+
+.wp-rag-live-badge {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--rag-success);
+  background: rgba(16, 185, 129, 0.1);
+  padding: 4px 12px;
+  border-radius: 20px;
+  animation: pulse-live 2s ease-in-out infinite;
+}
+
+@keyframes pulse-live {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+
+/* Cards */
+.wp-rag-card {
+  background: var(--rag-card-bg);
+  border-radius: var(--rag-radius);
+  box-shadow: var(--rag-shadow);
+  padding: 24px;
+  margin-bottom: 20px;
+  border: 1px solid var(--rag-border);
+}
+
+.wp-rag-card-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--rag-text);
+  margin: 0 0 16px 0;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--rag-border);
+}
+
+.wp-rag-card-title .dashicons {
+  color: var(--rag-primary);
+}
+
+/* Stats Grid */
+.wp-rag-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.wp-rag-stat-card {
+  background: var(--rag-card-bg);
+  border-radius: var(--rag-radius);
+  box-shadow: var(--rag-shadow);
+  padding: 20px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  border: 1px solid var(--rag-border);
+  position: relative;
+  overflow: hidden;
+  transition:
+    transform 0.2s,
+    box-shadow 0.2s;
+}
+
+.wp-rag-stat-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--rag-shadow-lg);
+}
+
+.wp-rag-stat-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 4px;
+  height: 100%;
+}
+
+.wp-rag-stat-conversations::before {
+  background: var(--rag-primary);
+}
+.wp-rag-stat-leads::before {
+  background: var(--rag-success);
+}
+.wp-rag-stat-messages::before {
+  background: var(--rag-info);
+}
+.wp-rag-stat-documents::before {
+  background: var(--rag-warning);
+}
+
+.wp-rag-stat-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.wp-rag-stat-conversations .wp-rag-stat-icon {
+  background: var(--rag-primary-light);
+  color: var(--rag-primary);
+}
+.wp-rag-stat-leads .wp-rag-stat-icon {
+  background: rgba(16, 185, 129, 0.1);
+  color: var(--rag-success);
+}
+.wp-rag-stat-messages .wp-rag-stat-icon {
+  background: rgba(59, 130, 246, 0.1);
+  color: var(--rag-info);
+}
+.wp-rag-stat-documents .wp-rag-stat-icon {
+  background: rgba(245, 158, 11, 0.1);
+  color: var(--rag-warning);
+}
+
+.wp-rag-stat-icon .dashicons {
+  font-size: 24px;
+  width: 24px;
+  height: 24px;
+}
+
+.wp-rag-stat-info {
+  display: flex;
+  flex-direction: column;
+}
+
+.wp-rag-stat-number {
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--rag-text);
+  line-height: 1;
+}
+
+.wp-rag-stat-label {
+  font-size: 13px;
+  color: var(--rag-text-secondary);
+  margin-top: 4px;
+}
+
+.wp-rag-stat-badge {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  font-size: 11px;
+  color: var(--rag-text-secondary);
+  background: var(--rag-bg);
+  padding: 2px 8px;
+  border-radius: 12px;
+}
+
+/* Dashboard Grid */
+.wp-rag-dashboard-grid {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr;
+  gap: 20px;
+  margin-bottom: 20px;
+}
+
+@media (max-width: 1200px) {
+  .wp-rag-dashboard-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Chart */
+.wp-rag-chart-container {
+  position: relative;
+  width: 100%;
+  height: 250px;
+}
+
+/* Tables */
+.wp-rag-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.wp-rag-table thead th {
+  text-align: left;
+  padding: 12px 16px;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--rag-text-secondary);
+  background: var(--rag-bg);
+  border-bottom: 2px solid var(--rag-border);
+}
+
+.wp-rag-table tbody td {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--rag-border);
+  font-size: 14px;
+  color: var(--rag-text);
+}
+
+.wp-rag-table tbody tr:hover {
+  background: rgba(108, 99, 255, 0.03);
+}
+
+.wp-rag-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.wp-rag-empty {
+  text-align: center;
+  color: var(--rag-text-secondary);
+  padding: 40px;
+  font-size: 14px;
+}
+
+/* Table Header */
+.wp-rag-table-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.wp-rag-table-info {
+  font-size: 14px;
+  color: var(--rag-text-secondary);
+}
+
+/* Status Badges */
+.wp-rag-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.wp-rag-status-processed {
+  background: rgba(16, 185, 129, 0.1);
+  color: var(--rag-success);
+}
+
+.wp-rag-status-chunked {
+  background: rgba(245, 158, 11, 0.1);
+  color: var(--rag-warning);
+}
+
+.wp-rag-status-pending {
+  background: rgba(59, 130, 246, 0.1);
+  color: var(--rag-info);
+}
+
+.wp-rag-status-error {
+  background: rgba(239, 68, 68, 0.1);
+  color: var(--rag-danger);
+}
+
+/* Upload Area */
+.wp-rag-upload-area {
+  border: 2px dashed var(--rag-border);
+  border-radius: var(--rag-radius);
+  padding: 48px;
+  text-align: center;
+  cursor: pointer;
+  transition:
+    border-color 0.3s,
+    background 0.3s;
+}
+
+.wp-rag-upload-area:hover,
+.wp-rag-upload-area.dragover {
+  border-color: var(--rag-primary);
+  background: var(--rag-primary-light);
+}
+
+.wp-rag-upload-icon .dashicons {
+  font-size: 48px;
+  width: 48px;
+  height: 48px;
+  color: var(--rag-primary);
+  margin-bottom: 12px;
+}
+
+.wp-rag-upload-text {
+  font-size: 16px;
+  color: var(--rag-text);
+  margin: 0 0 8px;
+}
+
+.wp-rag-upload-hint {
+  font-size: 13px;
+  color: var(--rag-text-secondary);
+  margin: 0;
+}
+
+/* Progress Bar */
+.wp-rag-upload-progress {
+  margin-top: 16px;
+}
+
+.wp-rag-progress-bar {
+  height: 8px;
+  background: var(--rag-bg);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.wp-rag-progress-fill {
+  height: 100%;
+  background: linear-gradient(
+    90deg,
+    var(--rag-primary),
+    var(--rag-primary-dark)
+  );
+  border-radius: 4px;
+  width: 0%;
+  transition: width 0.3s;
+  animation: progress-shimmer 1.5s ease-in-out infinite;
+}
+
+@keyframes progress-shimmer {
+  0% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.7;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+.wp-rag-progress-text {
+  font-size: 13px;
+  color: var(--rag-text-secondary);
+  margin: 8px 0 0;
+  text-align: center;
+}
+
+/* Conversations Layout */
+.wp-rag-conversations-layout {
+  display: grid;
+  grid-template-columns: 380px 1fr;
+  gap: 20px;
+  min-height: 600px;
+}
+
+@media (max-width: 1100px) {
+  .wp-rag-conversations-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+.wp-rag-conversations-list {
+  max-height: 550px;
+  overflow-y: auto;
+}
+
+.wp-rag-conversation-item {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--rag-border);
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.wp-rag-conversation-item:hover,
+.wp-rag-conversation-item.active {
+  background: var(--rag-primary-light);
+}
+
+.wp-rag-conversation-item-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 4px;
+}
+
+.wp-rag-conversation-item-id {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--rag-text);
+}
+
+.wp-rag-conversation-item-date {
+  font-size: 11px;
+  color: var(--rag-text-secondary);
+}
+
+.wp-rag-conversation-item-preview {
+  font-size: 13px;
+  color: var(--rag-text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wp-rag-conversation-item-meta {
+  display: flex;
+  gap: 12px;
+  margin-top: 6px;
+  font-size: 11px;
+  color: var(--rag-text-secondary);
+}
+
+/* Conversation Messages */
+.wp-rag-conversation-messages {
+  max-height: 550px;
+  overflow-y: auto;
+  padding: 8px;
+}
+
+.wp-rag-message {
+  display: flex;
+  margin-bottom: 12px;
+}
+
+.wp-rag-message-user {
+  justify-content: flex-end;
+}
+
+.wp-rag-message-bubble {
+  max-width: 80%;
+  padding: 10px 14px;
+  border-radius: 16px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.wp-rag-message-user .wp-rag-message-bubble {
+  background: var(--rag-primary);
+  color: white;
+  border-bottom-right-radius: 4px;
+}
+
+.wp-rag-message-assistant .wp-rag-message-bubble {
+  background: var(--rag-bg);
+  color: var(--rag-text);
+  border-bottom-left-radius: 4px;
+}
+
+.wp-rag-message-time {
+  font-size: 10px;
+  color: var(--rag-text-secondary);
+  margin-top: 4px;
+}
+
+/* Settings Form */
+.wp-rag-settings-form .wp-rag-form-row {
+  margin-bottom: 20px;
+}
+
+.wp-rag-settings-form label {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--rag-text);
+  margin-bottom: 6px;
+}
+
+.wp-rag-settings-form input[type="text"],
+.wp-rag-settings-form input[type="password"],
+.wp-rag-settings-form input[type="number"],
+.wp-rag-settings-form select,
+.wp-rag-settings-form textarea {
+  width: 100%;
+  max-width: 500px;
+  padding: 10px 14px;
+  border: 1px solid var(--rag-border);
+  border-radius: var(--rag-radius-sm);
+  font-size: 14px;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+
+.wp-rag-settings-form input:focus,
+.wp-rag-settings-form select:focus,
+.wp-rag-settings-form textarea:focus {
+  outline: none;
+  border-color: var(--rag-primary);
+  box-shadow: 0 0 0 3px rgba(108, 99, 255, 0.1);
+}
+
+.wp-rag-settings-form .description {
+  font-size: 12px;
+  color: var(--rag-text-secondary);
+  margin-top: 4px;
+}
+
+/* Color Picker */
+.wp-rag-color-picker {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.wp-rag-color-picker input[type="color"] {
+  width: 48px;
+  height: 48px;
+  padding: 2px;
+  border: 2px solid var(--rag-border);
+  border-radius: var(--rag-radius-sm);
+  cursor: pointer;
+}
+
+.wp-rag-color-value {
+  font-family: monospace;
+  font-size: 14px;
+  color: var(--rag-text);
+}
+
+/* Widget Preview */
+.wp-rag-widget-preview {
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1px solid var(--rag-border);
+}
+
+.wp-rag-widget-preview h3 {
+  font-size: 14px;
+  font-weight: 600;
+  margin: 0 0 12px;
+}
+
+.wp-rag-preview-container {
+  width: 200px;
+  height: 100px;
+  background: var(--rag-bg);
+  border-radius: var(--rag-radius-sm);
+  position: relative;
+}
+
+.wp-rag-preview-fab {
+  position: absolute;
+  bottom: 12px;
+  right: 12px;
+  width: 48px;
+  height: 48px;
+  background: var(--rag-primary);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  box-shadow: 0 4px 12px rgba(108, 99, 255, 0.4);
+  transition: transform 0.2s;
+}
+
+.wp-rag-preview-fab:hover {
+  transform: scale(1.1);
+}
+
+.wp-rag-preview-fab .dashicons {
+  font-size: 24px;
+  width: 24px;
+  height: 24px;
+}
+
+/* Form Actions */
+.wp-rag-form-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 8px;
+}
+
+.wp-rag-form-actions .button-hero {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--rag-primary) !important;
+  border-color: var(--rag-primary-dark) !important;
+  color: white !important;
+  font-weight: 600;
+}
+
+.wp-rag-form-actions .button-hero:hover {
+  background: var(--rag-primary-dark) !important;
+}
+
+.wp-rag-save-status {
+  font-size: 14px;
+  color: var(--rag-success);
+  font-weight: 500;
+}
+
+/* Pagination */
+.wp-rag-pagination {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--rag-border);
+}
+
+.wp-rag-pagination button {
+  padding: 6px 12px;
+  border: 1px solid var(--rag-border);
+  background: white;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 13px;
+  transition: all 0.2s;
+}
+
+.wp-rag-pagination button:hover {
+  border-color: var(--rag-primary);
+  color: var(--rag-primary);
+}
+
+.wp-rag-pagination button.active {
+  background: var(--rag-primary);
+  border-color: var(--rag-primary);
+  color: white;
+}
+
+/* Lists */
+.wp-rag-list {
+  max-height: 300px;
+  overflow-y: auto;
+}
+
+.wp-rag-list-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--rag-border);
+  font-size: 14px;
+}
+
+.wp-rag-list-item:last-child {
+  border-bottom: none;
+}
+
+.wp-rag-list-item-text {
+  color: var(--rag-text);
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin-right: 12px;
+}
+
+.wp-rag-list-item-count {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--rag-primary);
+  background: var(--rag-primary-light);
+  padding: 2px 10px;
+  border-radius: 12px;
+  flex-shrink: 0;
+}
+
+/* Action Buttons */
+.wp-rag-btn {
+  padding: 6px 12px;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 500;
+  transition: all 0.2s;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.wp-rag-btn-danger {
+  background: rgba(239, 68, 68, 0.1);
+  color: var(--rag-danger);
+}
+
+.wp-rag-btn-danger:hover {
+  background: var(--rag-danger);
+  color: white;
+}
+
+.wp-rag-btn-primary {
+  background: rgba(108, 99, 255, 0.1);
+  color: var(--rag-primary);
+}
+
+.wp-rag-btn-primary:hover {
+  background: var(--rag-primary);
+  color: white;
+}
+
+.wp-rag-btn-success {
+  background: rgba(16, 185, 129, 0.1);
+  color: var(--rag-success);
+}
+
+.wp-rag-btn-success:hover {
+  background: var(--rag-success);
+  color: white;
+}
+
+/* Scrollbar Styling */
+.wp-rag-conversations-list::-webkit-scrollbar,
+.wp-rag-conversation-messages::-webkit-scrollbar,
+.wp-rag-list::-webkit-scrollbar {
+  width: 6px;
+}
+
+.wp-rag-conversations-list::-webkit-scrollbar-track,
+.wp-rag-conversation-messages::-webkit-scrollbar-track,
+.wp-rag-list::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.wp-rag-conversations-list::-webkit-scrollbar-thumb,
+.wp-rag-conversation-messages::-webkit-scrollbar-thumb,
+.wp-rag-list::-webkit-scrollbar-thumb {
+  background: var(--rag-border);
+  border-radius: 3px;
+}
+
+/* Toast Notification */
+.wp-rag-toast {
+  position: fixed;
+  top: 40px;
+  right: 20px;
+  padding: 12px 20px;
+  border-radius: var(--rag-radius-sm);
+  font-size: 14px;
+  font-weight: 500;
+  color: white;
+  z-index: 99999;
+  box-shadow: var(--rag-shadow-lg);
+  animation: slideInRight 0.3s ease-out;
+}
+
+.wp-rag-toast-success {
+  background: var(--rag-success);
+}
+.wp-rag-toast-error {
+  background: var(--rag-danger);
+}
+.wp-rag-toast-info {
+  background: var(--rag-info);
+}
+
+@keyframes slideInRight {
+  from {
+    transform: translateX(100%);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}

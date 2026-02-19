@@ -1,0 +1,513 @@
+/* =====================================================
+   WP RAG Chatbot — Frontend Chat Widget
+   ===================================================== */
+
+:root {
+    --chat-primary: #6C63FF;
+    --chat-primary-dark: #5A52D5;
+    --chat-primary-light: #E8E7FF;
+    --chat-text: #1F2937;
+    --chat-text-light: #6B7280;
+    --chat-bg: #F9FAFB;
+    --chat-white: #FFFFFF;
+    --chat-border: #E5E7EB;
+    --chat-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
+    --chat-radius: 16px;
+}
+
+/* FAB Button */
+.wp-rag-fab {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    background: var(--chat-primary);
+    color: white;
+    border: none;
+    cursor: pointer;
+    box-shadow: 0 4px 20px rgba(108, 99, 255, 0.4);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 99998;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    outline: none;
+}
+
+.wp-rag-fab:hover {
+    transform: scale(1.1);
+    box-shadow: 0 6px 28px rgba(108, 99, 255, 0.5);
+}
+
+.wp-rag-fab.bottom-left {
+    right: auto;
+    left: 24px;
+}
+
+.wp-rag-fab svg {
+    width: 28px;
+    height: 28px;
+    transition: transform 0.3s;
+}
+
+.wp-rag-fab.open svg {
+    transform: rotate(90deg);
+}
+
+/* Notification dot */
+.wp-rag-fab-dot {
+    position: absolute;
+    top: -2px;
+    right: -2px;
+    width: 16px;
+    height: 16px;
+    background: #EF4444;
+    border-radius: 50%;
+    border: 2px solid white;
+    animation: pulse-dot 2s ease-in-out infinite;
+}
+
+@keyframes pulse-dot {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.2); }
+}
+
+/* Chat Window */
+.wp-rag-chat-window {
+    position: fixed;
+    bottom: 96px;
+    right: 24px;
+    width: 400px;
+    height: 580px;
+    max-height: calc(100vh - 120px);
+    background: var(--chat-white);
+    border-radius: var(--chat-radius);
+    box-shadow: var(--chat-shadow);
+    display: flex;
+    flex-direction: column;
+    z-index: 99999;
+    overflow: hidden;
+    opacity: 0;
+    transform: translateY(20px) scale(0.95);
+    pointer-events: none;
+    transition: opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+                transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.wp-rag-chat-window.open {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    pointer-events: all;
+}
+
+.wp-rag-chat-window.bottom-left {
+    right: auto;
+    left: 24px;
+}
+
+/* Mobile responsive */
+@media (max-width: 480px) {
+    .wp-rag-chat-window {
+        width: calc(100vw - 16px);
+        height: calc(100vh - 80px);
+        bottom: 8px;
+        right: 8px;
+        border-radius: 12px;
+    }
+    .wp-rag-chat-window.bottom-left {
+        left: 8px;
+    }
+    .wp-rag-fab {
+        bottom: 16px;
+        right: 16px;
+    }
+    .wp-rag-fab.bottom-left {
+        right: auto;
+        left: 16px;
+    }
+}
+
+/* Header */
+.wp-rag-chat-header {
+    background: linear-gradient(135deg, var(--chat-primary), var(--chat-primary-dark));
+    color: white;
+    padding: 16px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+}
+
+.wp-rag-chat-header-info {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.wp-rag-chat-avatar {
+    width: 40px;
+    height: 40px;
+    background: rgba(255, 255, 255, 0.2);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+}
+
+.wp-rag-chat-header-text h3 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.wp-rag-chat-header-text p {
+    margin: 2px 0 0;
+    font-size: 12px;
+    opacity: 0.8;
+}
+
+.wp-rag-chat-close {
+    background: none;
+    border: none;
+    color: white;
+    cursor: pointer;
+    padding: 4px;
+    border-radius: 8px;
+    transition: background 0.2s;
+    line-height: 0;
+}
+
+.wp-rag-chat-close:hover {
+    background: rgba(255, 255, 255, 0.2);
+}
+
+.wp-rag-chat-close svg {
+    width: 20px;
+    height: 20px;
+}
+
+/* Messages Area */
+.wp-rag-chat-messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px;
+    background: var(--chat-bg);
+    scroll-behavior: smooth;
+}
+
+.wp-rag-chat-messages::-webkit-scrollbar {
+    width: 4px;
+}
+
+.wp-rag-chat-messages::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.wp-rag-chat-messages::-webkit-scrollbar-thumb {
+    background: var(--chat-border);
+    border-radius: 2px;
+}
+
+/* Message Bubbles */
+.wp-rag-msg {
+    display: flex;
+    margin-bottom: 12px;
+    animation: fadeInUp 0.3s ease-out;
+}
+
+@keyframes fadeInUp {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.wp-rag-msg-user {
+    justify-content: flex-end;
+}
+
+.wp-rag-msg-avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-size: 14px;
+    margin-top: 4px;
+}
+
+.wp-rag-msg-bot .wp-rag-msg-avatar {
+    background: var(--chat-primary-light);
+    color: var(--chat-primary);
+    margin-right: 8px;
+}
+
+.wp-rag-msg-user .wp-rag-msg-avatar {
+    background: var(--chat-primary);
+    color: white;
+    margin-left: 8px;
+    order: 2;
+}
+
+.wp-rag-msg-bubble {
+    max-width: 80%;
+    padding: 10px 14px;
+    border-radius: 16px;
+    font-size: 14px;
+    line-height: 1.55;
+    word-wrap: break-word;
+}
+
+.wp-rag-msg-bot .wp-rag-msg-bubble {
+    background: var(--chat-white);
+    color: var(--chat-text);
+    border-bottom-left-radius: 4px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+
+.wp-rag-msg-user .wp-rag-msg-bubble {
+    background: var(--chat-primary);
+    color: white;
+    border-bottom-right-radius: 4px;
+}
+
+.wp-rag-msg-sources {
+    margin-top: 6px;
+    font-size: 11px;
+    opacity: 0.7;
+    font-style: italic;
+}
+
+.wp-rag-msg-sources::before {
+    content: '📄 ';
+}
+
+/* Typing Indicator */
+.wp-rag-typing {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0;
+    margin-bottom: 12px;
+}
+
+.wp-rag-typing-avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--chat-primary-light);
+    color: var(--chat-primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    flex-shrink: 0;
+}
+
+.wp-rag-typing-dots {
+    background: var(--chat-white);
+    padding: 12px 16px;
+    border-radius: 16px;
+    border-bottom-left-radius: 4px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+    display: flex;
+    gap: 4px;
+}
+
+.wp-rag-typing-dots span {
+    width: 8px;
+    height: 8px;
+    background: var(--chat-primary);
+    border-radius: 50%;
+    opacity: 0.4;
+    animation: typing-bounce 1.4s ease-in-out infinite;
+}
+
+.wp-rag-typing-dots span:nth-child(2) { animation-delay: 0.2s; }
+.wp-rag-typing-dots span:nth-child(3) { animation-delay: 0.4s; }
+
+@keyframes typing-bounce {
+    0%, 80%, 100% {
+        opacity: 0.4;
+        transform: scale(1);
+    }
+    40% {
+        opacity: 1;
+        transform: scale(1.2);
+    }
+}
+
+/* Input Area */
+.wp-rag-chat-input {
+    padding: 12px 16px;
+    background: var(--chat-white);
+    border-top: 1px solid var(--chat-border);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+.wp-rag-chat-input input {
+    flex: 1;
+    border: 1px solid var(--chat-border);
+    border-radius: 24px;
+    padding: 10px 16px;
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.2s;
+    font-family: inherit;
+}
+
+.wp-rag-chat-input input:focus {
+    border-color: var(--chat-primary);
+}
+
+.wp-rag-chat-input input::placeholder {
+    color: var(--chat-text-light);
+}
+
+.wp-rag-chat-send {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--chat-primary);
+    color: white;
+    border: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.2s, transform 0.1s;
+    flex-shrink: 0;
+}
+
+.wp-rag-chat-send:hover {
+    background: var(--chat-primary-dark);
+}
+
+.wp-rag-chat-send:active {
+    transform: scale(0.95);
+}
+
+.wp-rag-chat-send:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.wp-rag-chat-send svg {
+    width: 18px;
+    height: 18px;
+}
+
+/* Lead Capture Form */
+.wp-rag-lead-form {
+    background: linear-gradient(135deg, var(--chat-primary-light), #F0EDFF);
+    margin: 8px 0;
+    padding: 16px;
+    border-radius: 12px;
+    animation: fadeInUp 0.4s ease-out;
+}
+
+.wp-rag-lead-form h4 {
+    margin: 0 0 4px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--chat-text);
+}
+
+.wp-rag-lead-form p {
+    margin: 0 0 12px;
+    font-size: 12px;
+    color: var(--chat-text-light);
+}
+
+.wp-rag-lead-field {
+    margin-bottom: 8px;
+}
+
+.wp-rag-lead-field input {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--chat-border);
+    border-radius: 10px;
+    font-size: 13px;
+    outline: none;
+    background: var(--chat-white);
+    box-sizing: border-box;
+    transition: border-color 0.2s;
+}
+
+.wp-rag-lead-field input:focus {
+    border-color: var(--chat-primary);
+}
+
+.wp-rag-lead-field input.error {
+    border-color: #EF4444;
+}
+
+.wp-rag-lead-error {
+    color: #EF4444;
+    font-size: 11px;
+    margin-top: 4px;
+    display: none;
+}
+
+.wp-rag-lead-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.wp-rag-lead-submit {
+    flex: 1;
+    padding: 10px;
+    background: var(--chat-primary);
+    color: white;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+    transition: background 0.2s;
+}
+
+.wp-rag-lead-submit:hover {
+    background: var(--chat-primary-dark);
+}
+
+.wp-rag-lead-skip {
+    padding: 10px 16px;
+    background: transparent;
+    color: var(--chat-text-light);
+    border: 1px solid var(--chat-border);
+    border-radius: 10px;
+    cursor: pointer;
+    font-size: 13px;
+    transition: all 0.2s;
+}
+
+.wp-rag-lead-skip:hover {
+    background: var(--chat-white);
+    color: var(--chat-text);
+}
+
+/* Powered by */
+.wp-rag-powered {
+    text-align: center;
+    padding: 6px;
+    font-size: 10px;
+    color: var(--chat-text-light);
+    background: var(--chat-white);
+    border-top: 1px solid var(--chat-border);
+    flex-shrink: 0;
+}
