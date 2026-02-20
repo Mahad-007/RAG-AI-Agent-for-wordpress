@@ -19,7 +19,9 @@
                     <option value="openai">OpenAI</option>
                     <option value="anthropic">Anthropic</option>
                     <option value="google">Google Gemini</option>
+                    <option value="openrouter">OpenRouter (Multi-Provider)</option>
                 </select>
+                <p class="description" id="provider-desc"></p>
             </div>
 
             <div class="wp-rag-form-row">
@@ -37,21 +39,42 @@
                 <p class="description" id="embedding-note"></p>
             </div>
 
-            <div class="wp-rag-form-row" id="openai-key-row">
+            <!-- API Key fields — only the relevant one will be shown -->
+            <div class="wp-rag-form-row wp-rag-key-row" id="openai-key-row" style="display:none;">
                 <label for="wp_rag_api_key_openai">OpenAI API Key</label>
-                <input type="password" id="wp_rag_api_key_openai" name="wp_rag_api_key_openai" placeholder="sk-..." autocomplete="off">
+                <div class="wp-rag-key-input-group">
+                    <input type="password" id="wp_rag_api_key_openai" name="wp_rag_api_key_openai" placeholder="sk-..." autocomplete="off">
+                    <button type="button" class="button wp-rag-test-key-btn" data-provider="openai">🔑 Test Key</button>
+                </div>
             </div>
 
-            <div class="wp-rag-form-row" id="anthropic-key-row">
+            <div class="wp-rag-form-row wp-rag-key-row" id="anthropic-key-row" style="display:none;">
                 <label for="wp_rag_api_key_anthropic">Anthropic API Key</label>
-                <input type="password" id="wp_rag_api_key_anthropic" name="wp_rag_api_key_anthropic" placeholder="sk-ant-..." autocomplete="off">
-                <p class="description">Note: Anthropic doesn't provide embeddings. An OpenAI or Google key is also needed for document processing.</p>
+                <div class="wp-rag-key-input-group">
+                    <input type="password" id="wp_rag_api_key_anthropic" name="wp_rag_api_key_anthropic" placeholder="sk-ant-..." autocomplete="off">
+                    <button type="button" class="button wp-rag-test-key-btn" data-provider="anthropic">🔑 Test Key</button>
+                </div>
+                <p class="description">Note: Anthropic doesn't provide embeddings. An OpenAI, Google, or OpenRouter key is also needed for document processing.</p>
             </div>
 
-            <div class="wp-rag-form-row" id="google-key-row">
+            <div class="wp-rag-form-row wp-rag-key-row" id="google-key-row" style="display:none;">
                 <label for="wp_rag_api_key_google">Google API Key</label>
-                <input type="password" id="wp_rag_api_key_google" name="wp_rag_api_key_google" placeholder="AI..." autocomplete="off">
+                <div class="wp-rag-key-input-group">
+                    <input type="password" id="wp_rag_api_key_google" name="wp_rag_api_key_google" placeholder="AI..." autocomplete="off">
+                    <button type="button" class="button wp-rag-test-key-btn" data-provider="google">🔑 Test Key</button>
+                </div>
             </div>
+
+            <div class="wp-rag-form-row wp-rag-key-row" id="openrouter-key-row" style="display:none;">
+                <label for="wp_rag_api_key_openrouter">OpenRouter API Key</label>
+                <div class="wp-rag-key-input-group">
+                    <input type="password" id="wp_rag_api_key_openrouter" name="wp_rag_api_key_openrouter" placeholder="sk-or-..." autocomplete="off">
+                    <button type="button" class="button wp-rag-test-key-btn" data-provider="openrouter">🔑 Test Key</button>
+                </div>
+                <p class="description">Get your key from <a href="https://openrouter.ai/keys" target="_blank">openrouter.ai/keys</a>. One key gives you access to 100+ models.</p>
+            </div>
+
+            <div class="wp-rag-test-result" id="test-result" style="display:none;"></div>
         </div>
 
         <!-- Business Settings -->

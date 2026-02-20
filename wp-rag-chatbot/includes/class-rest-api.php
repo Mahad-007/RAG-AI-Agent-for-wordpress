@@ -36,18 +36,18 @@ class WP_RAG_REST_API {
             'permission_callback' => [$this, 'admin_permission_check'],
         ]);
 
-        // Admin: Upload document
+        // Admin: Documents (upload + list)
         register_rest_route($this->namespace, '/documents', [
-            'methods'             => 'POST',
-            'callback'            => [$this, 'upload_document'],
-            'permission_callback' => [$this, 'admin_permission_check'],
-        ]);
-
-        // Admin: List documents
-        register_rest_route($this->namespace, '/documents', [
-            'methods'             => 'GET',
-            'callback'            => [$this, 'get_documents'],
-            'permission_callback' => [$this, 'admin_permission_check'],
+            [
+                'methods'             => 'POST',
+                'callback'            => [$this, 'upload_document'],
+                'permission_callback' => [$this, 'admin_permission_check'],
+            ],
+            [
+                'methods'             => 'GET',
+                'callback'            => [$this, 'get_documents'],
+                'permission_callback' => [$this, 'admin_permission_check'],
+            ],
         ]);
 
         // Admin: Delete document
@@ -87,15 +87,22 @@ class WP_RAG_REST_API {
 
         // Admin: Save settings
         register_rest_route($this->namespace, '/settings', [
-            'methods'             => 'POST',
-            'callback'            => [$this, 'save_settings'],
-            'permission_callback' => [$this, 'admin_permission_check'],
+            [
+                'methods'             => 'GET',
+                'callback'            => [$this, 'get_settings'],
+                'permission_callback' => [$this, 'admin_permission_check'],
+            ],
+            [
+                'methods'             => 'POST',
+                'callback'            => [$this, 'save_settings'],
+                'permission_callback' => [$this, 'admin_permission_check'],
+            ],
         ]);
 
-        // Admin: Get settings
-        register_rest_route($this->namespace, '/settings', [
-            'methods'             => 'GET',
-            'callback'            => [$this, 'get_settings'],
+        // Admin: Test API key
+        register_rest_route($this->namespace, '/test-key', [
+            'methods'             => 'POST',
+            'callback'            => [$this, 'test_api_key'],
             'permission_callback' => [$this, 'admin_permission_check'],
         ]);
     }
@@ -392,6 +399,7 @@ class WP_RAG_REST_API {
             'wp_rag_api_key_openai',
             'wp_rag_api_key_anthropic',
             'wp_rag_api_key_google',
+            'wp_rag_api_key_openrouter',
             'wp_rag_company_phone',
             'wp_rag_widget_color',
             'wp_rag_widget_position',
@@ -426,6 +434,7 @@ class WP_RAG_REST_API {
         $openai = new WP_RAG_OpenAI_Provider('');
         $anthropic = new WP_RAG_Anthropic_Provider('');
         $google = new WP_RAG_Google_Provider('');
+        $openrouter = new WP_RAG_OpenRouter_Provider('');
 
         return new WP_REST_Response([
             'settings' => [
@@ -435,6 +444,7 @@ class WP_RAG_REST_API {
                 'api_key_openai'  => !empty(get_option('wp_rag_api_key_openai', '')) ? '••••••••' : '',
                 'api_key_anthropic' => !empty(get_option('wp_rag_api_key_anthropic', '')) ? '••••••••' : '',
                 'api_key_google'  => !empty(get_option('wp_rag_api_key_google', '')) ? '••••••••' : '',
+                'api_key_openrouter' => !empty(get_option('wp_rag_api_key_openrouter', '')) ? '••••••••' : '',
                 'company_phone'   => get_option('wp_rag_company_phone', ''),
                 'widget_color'    => get_option('wp_rag_widget_color', '#6C63FF'),
                 'widget_position' => get_option('wp_rag_widget_position', 'bottom-right'),
@@ -447,18 +457,83 @@ class WP_RAG_REST_API {
                     'name'             => 'OpenAI',
                     'models'           => $openai->get_models(),
                     'embedding_models' => $openai->get_embedding_models(),
+                    'key_field'        => 'openai',
                 ],
                 'anthropic' => [
                     'name'             => 'Anthropic',
                     'models'           => $anthropic->get_models(),
                     'embedding_models' => [],
+                    'key_field'        => 'anthropic',
                 ],
                 'google'    => [
-                    'name'             => 'Google',
+                    'name'             => 'Google Gemini',
                     'models'           => $google->get_models(),
                     'embedding_models' => $google->get_embedding_models(),
+                    'key_field'        => 'google',
+                ],
+                'openrouter' => [
+                    'name'             => 'OpenRouter',
+                    'models'           => $openrouter->get_models(),
+                    'embedding_models' => $openrouter->get_embedding_models(),
+                    'key_field'        => 'openrouter',
                 ],
             ],
+        ], 200);
+    }
+
+    /**
+     * Test API key by making a lightweight request
+     */
+    public function test_api_key($request) {
+        $params = $request->get_json_params();
+        $provider = sanitize_text_field($params['provider'] ?? '');
+        $api_key = sanitize_text_field($params['api_key'] ?? '');
+
+        // If no key passed, use the stored one
+        if (empty($api_key)) {
+            $api_key = get_option('wp_rag_api_key_' . $provider, '');
+        }
+
+        if (empty($api_key)) {
+            return new WP_REST_Response(['success' => false, 'message' => 'No API key provided'], 400);
+        }
+
+        switch ($provider) {
+            case 'openai':
+                $test_provider = new WP_RAG_OpenAI_Provider($api_key);
+                break;
+            case 'anthropic':
+                $test_provider = new WP_RAG_Anthropic_Provider($api_key);
+                break;
+            case 'google':
+                $test_provider = new WP_RAG_Google_Provider($api_key);
+                break;
+            case 'openrouter':
+                $test_provider = new WP_RAG_OpenRouter_Provider($api_key);
+                break;
+            default:
+                return new WP_REST_Response(['success' => false, 'message' => 'Unknown provider'], 400);
+        }
+
+        // Test with a minimal chat request
+        $models = $test_provider->get_models();
+        $first_model = array_keys($models)[0] ?? '';
+
+        $result = $test_provider->chat(
+            [['role' => 'user', 'content' => 'Say OK']],
+            ['model' => $first_model, 'max_tokens' => 5]
+        );
+
+        if (isset($result['error'])) {
+            return new WP_REST_Response([
+                'success' => false,
+                'message' => $result['error'],
+            ], 200);
+        }
+
+        return new WP_REST_Response([
+            'success' => true,
+            'message' => 'API key is valid! Response: ' . substr($result['content'] ?? 'OK', 0, 50),
         ], 200);
     }
 }

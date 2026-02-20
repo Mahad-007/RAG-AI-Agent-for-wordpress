@@ -1,11 +1,11 @@
 <?php
 /**
  * Plugin Name: WP RAG Chatbot
- * Plugin URI: https://example.com/wp-rag-chatbot
+ * Plugin URI: 
  * Description: AI-powered RAG chatbot that answers from your documents with lead capture.
  * Version: 1.0.0
- * Author: WP RAG Chatbot
- * License: GPL v2 or later
+ * Author: Muhammad Ahmad Saleem
+ * License:
  * Text Domain: wp-rag-chatbot
  * Requires at least: 6.0
  * Requires PHP: 8.0
@@ -25,6 +25,7 @@ require_once WP_RAG_PLUGIN_DIR . 'includes/providers/class-llm-provider.php';
 require_once WP_RAG_PLUGIN_DIR . 'includes/providers/class-openai-provider.php';
 require_once WP_RAG_PLUGIN_DIR . 'includes/providers/class-anthropic-provider.php';
 require_once WP_RAG_PLUGIN_DIR . 'includes/providers/class-google-provider.php';
+require_once WP_RAG_PLUGIN_DIR . 'includes/providers/class-openrouter-provider.php';
 require_once WP_RAG_PLUGIN_DIR . 'includes/class-document-processor.php';
 require_once WP_RAG_PLUGIN_DIR . 'includes/class-embedding-engine.php';
 require_once WP_RAG_PLUGIN_DIR . 'includes/class-rag-engine.php';
@@ -164,6 +165,7 @@ class WP_RAG_Chatbot {
             'wp_rag_api_key_openai' => '',
             'wp_rag_api_key_anthropic' => '',
             'wp_rag_api_key_google' => '',
+            'wp_rag_api_key_openrouter' => '',
             'wp_rag_company_phone'  => '',
             'wp_rag_widget_color'   => '#6C63FF',
             'wp_rag_widget_position'=> 'bottom-right',
@@ -261,6 +263,9 @@ class WP_RAG_Chatbot {
             case 'google':
                 $api_key = get_option('wp_rag_api_key_google', '');
                 return new WP_RAG_Google_Provider($api_key);
+            case 'openrouter':
+                $api_key = get_option('wp_rag_api_key_openrouter', '');
+                return new WP_RAG_OpenRouter_Provider($api_key);
             case 'openai':
             default:
                 $api_key = get_option('wp_rag_api_key_openai', '');
@@ -275,14 +280,17 @@ class WP_RAG_Chatbot {
         $provider_name = get_option('wp_rag_provider', 'openai');
 
         if ($provider_name === 'anthropic') {
-            // Anthropic doesn't have embeddings, use OpenAI
-            $api_key = get_option('wp_rag_api_key_openai', '');
-            if (empty($api_key)) {
-                // Fall back to Google if no OpenAI key
-                $api_key = get_option('wp_rag_api_key_google', '');
-                return new WP_RAG_Google_Provider($api_key);
+            // Anthropic doesn't have embeddings, fall back
+            $api_key = get_option('wp_rag_api_key_openrouter', '');
+            if (!empty($api_key)) {
+                return new WP_RAG_OpenRouter_Provider($api_key);
             }
-            return new WP_RAG_OpenAI_Provider($api_key);
+            $api_key = get_option('wp_rag_api_key_openai', '');
+            if (!empty($api_key)) {
+                return new WP_RAG_OpenAI_Provider($api_key);
+            }
+            $api_key = get_option('wp_rag_api_key_google', '');
+            return new WP_RAG_Google_Provider($api_key);
         }
 
         return self::get_provider($provider_name);

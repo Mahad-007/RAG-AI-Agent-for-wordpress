@@ -542,6 +542,61 @@
   margin-top: 4px;
 }
 
+.wp-rag-settings-form .description a {
+  color: var(--rag-primary);
+  text-decoration: none;
+}
+
+.wp-rag-settings-form .description a:hover {
+  text-decoration: underline;
+}
+
+/* Key input group: input + test button */
+.wp-rag-key-input-group {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  max-width: 500px;
+}
+
+.wp-rag-key-input-group input {
+  flex: 1;
+}
+
+.wp-rag-test-key-btn {
+  white-space: nowrap;
+  padding: 10px 16px !important;
+  height: auto !important;
+  border-radius: var(--rag-radius-sm) !important;
+}
+
+/* Test result display */
+.wp-rag-test-result {
+  margin-top: 12px;
+  padding: 12px 16px;
+  border-radius: var(--rag-radius-sm);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.wp-rag-test-result.success {
+  background: rgba(16, 185, 129, 0.1);
+  color: var(--rag-success);
+  border: 1px solid rgba(16, 185, 129, 0.2);
+}
+
+.wp-rag-test-result.error {
+  background: rgba(239, 68, 68, 0.1);
+  color: var(--rag-danger);
+  border: 1px solid rgba(239, 68, 68, 0.2);
+}
+
+.wp-rag-test-result.testing {
+  background: rgba(59, 130, 246, 0.1);
+  color: var(--rag-info);
+  border: 1px solid rgba(59, 130, 246, 0.2);
+}
+
 /* Color Picker */
 .wp-rag-color-picker {
   display: flex;

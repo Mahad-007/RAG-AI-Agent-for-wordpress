@@ -528,6 +528,22 @@
   // ====================================
   let providersData = {};
 
+  // Provider-to-key-row mapping
+  const providerKeyMap = {
+    openai: 'openai-key-row',
+    anthropic: 'anthropic-key-row',
+    google: 'google-key-row',
+    openrouter: 'openrouter-key-row',
+  };
+
+  // Provider descriptions
+  const providerDescriptions = {
+    openai: 'Direct access to OpenAI models (GPT-4o, GPT-3.5). Requires an OpenAI API key.',
+    anthropic: 'Direct access to Anthropic Claude models. Requires an Anthropic API key. Note: needs another provider for embeddings.',
+    google: 'Direct access to Google Gemini models. Requires a Google AI API key.',
+    openrouter: 'Access 100+ models from all providers with a single API key. Great for flexibility and cost optimization.',
+  };
+
   function initSettings() {
     if ($("#rag-settings-form").length === 0) return;
     loadSettings();
@@ -538,7 +554,9 @@
     });
 
     $("#wp_rag_provider").on("change", function () {
-      updateModelOptions($(this).val());
+      const provider = $(this).val();
+      updateModelOptions(provider);
+      showProviderKeyRow(provider);
     });
 
     $("#wp_rag_widget_color").on("input", function () {
@@ -546,6 +564,26 @@
       $("#color-value").text(color);
       $("#preview-fab").css("background", color);
     });
+
+    // Test key buttons
+    $(document).on('click', '.wp-rag-test-key-btn', function () {
+      const provider = $(this).data('provider');
+      testApiKey(provider);
+    });
+  }
+
+  function showProviderKeyRow(provider) {
+    // Hide all key rows first
+    $('.wp-rag-key-row').hide();
+    // Show only the relevant one
+    const rowId = providerKeyMap[provider];
+    if (rowId) {
+      $('#' + rowId).show();
+    }
+    // Update provider description
+    $('#provider-desc').text(providerDescriptions[provider] || '');
+    // Hide any previous test results
+    $('#test-result').hide();
   }
 
   function loadSettings() {
@@ -563,15 +601,22 @@
       $("#wp_rag_bot_name").val(s.bot_name);
       $("#wp_rag_lead_trigger").val(s.lead_trigger);
 
-      // Show masked API keys
+      // Show masked API keys as placeholders
       if (s.api_key_openai)
-        $("#wp_rag_api_key_openai").attr("placeholder", s.api_key_openai);
+        $("#wp_rag_api_key_openai").attr("placeholder", s.api_key_openai + ' (saved)');
       if (s.api_key_anthropic)
-        $("#wp_rag_api_key_anthropic").attr("placeholder", s.api_key_anthropic);
+        $("#wp_rag_api_key_anthropic").attr("placeholder", s.api_key_anthropic + ' (saved)');
       if (s.api_key_google)
-        $("#wp_rag_api_key_google").attr("placeholder", s.api_key_google);
+        $("#wp_rag_api_key_google").attr("placeholder", s.api_key_google + ' (saved)');
+      if (s.api_key_openrouter)
+        $("#wp_rag_api_key_openrouter").attr("placeholder", s.api_key_openrouter + ' (saved)');
+
+      // Show only the relevant key row
+      showProviderKeyRow(s.provider);
 
       updateModelOptions(s.provider, s.model, s.embedding_model);
+    }).fail(function () {
+      showToast("Failed to load settings. Please refresh the page.", "error");
     });
   }
 
@@ -592,7 +637,7 @@
       });
 
       const embModels = providersData[provider].embedding_models;
-      if (Object.keys(embModels).length > 0) {
+      if (embModels && Object.keys(embModels).length > 0) {
         Object.entries(embModels).forEach(([id, name]) => {
           embeddingSelect.append(
             `<option value="${id}" ${id === selectedEmbedding ? "selected" : ""}>${name}</option>`,
@@ -601,13 +646,35 @@
         embeddingNote.text("");
       } else {
         embeddingSelect.append(
-          '<option value="">Not available — will use OpenAI or Google</option>',
+          '<option value="">Not available — will use another provider</option>',
         );
         embeddingNote.text(
-          "This provider does not support embeddings. Configure an OpenAI or Google API key for document processing.",
+          "This provider does not support embeddings. Configure an OpenAI, Google, or OpenRouter API key for document processing.",
         );
       }
     }
+  }
+
+  function testApiKey(provider) {
+    const keyInput = $(`#wp_rag_api_key_${provider}`);
+    const apiKey = keyInput.val().trim();
+    const resultDiv = $('#test-result');
+
+    resultDiv.show().removeClass('success error').addClass('testing').text('🔄 Testing API key...');
+
+    apiCall('test-key', 'POST', {
+      provider: provider,
+      api_key: apiKey || '',
+    }).done(function (data) {
+      if (data.success) {
+        resultDiv.removeClass('testing').addClass('success').text('✅ ' + data.message);
+      } else {
+        resultDiv.removeClass('testing').addClass('error').text('❌ ' + data.message);
+      }
+    }).fail(function (xhr) {
+      const err = xhr.responseJSON ? xhr.responseJSON.message : 'Connection failed';
+      resultDiv.removeClass('testing').addClass('error').text('❌ Test failed: ' + err);
+    });
   }
 
   function saveSettings() {
@@ -629,8 +696,8 @@
       if (el.length) data[field] = el.val();
     });
 
-    // Only send API keys if changed (not the masked placeholder)
-    ["openai", "anthropic", "google"].forEach((provider) => {
+    // Only send API keys if user typed a new one (not the masked placeholder)
+    ["openai", "anthropic", "google", "openrouter"].forEach((provider) => {
       const el = $(`#wp_rag_api_key_${provider}`);
       const val = el.val();
       if (val && val !== "" && !val.startsWith("••")) {
@@ -646,8 +713,9 @@
         showToast("Settings saved!");
         $("#save-status").text("✓ Saved").fadeIn().delay(2000).fadeOut();
       })
-      .fail(function () {
-        showToast("Failed to save settings", "error");
+      .fail(function (xhr) {
+        const err = xhr.responseJSON ? xhr.responseJSON.message : "Save failed";
+        showToast("Failed to save settings: " + err, "error");
       })
       .always(function () {
         btn
