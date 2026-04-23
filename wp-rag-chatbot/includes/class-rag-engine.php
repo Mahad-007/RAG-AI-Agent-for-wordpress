@@ -54,13 +54,22 @@ class WP_RAG_Engine {
         }
 
         $response = $result['content'];
-
-        // Extract source info
         $sources = [];
-        foreach ($similar_chunks as $chunk) {
-            $source = $chunk['document_title'];
-            if (!in_array($source, $sources)) {
-                $sources[] = $source;
+
+        // Check for NO_INFO tag
+        if (strpos($response, '[NO_RELEVANT_CONTENT_FOUND]') !== false) {
+            // Remove the tag from response
+            $response = str_replace('[NO_RELEVANT_CONTENT_FOUND]', '', $response);
+            $response = trim($response);
+            // Don't include sources since we didn't use them
+            $sources = [];
+        } else {
+            // Extract source info normally
+            foreach ($similar_chunks as $chunk) {
+                $source = $chunk['document_title'];
+                if (!in_array($source, $sources)) {
+                    $sources[] = $source;
+                }
             }
         }
 
@@ -101,18 +110,23 @@ class WP_RAG_Engine {
             }
         }
 
+        // Construct phone instruction ONLY if number exists
+        $contact_instruction = "";
+        if (!empty($company_phone)) {
+            $contact_instruction = " For further assistance, please contact us at {$company_phone}.";
+        }
+
         // System prompt
         $system_prompt = "You are {$bot_name}, a helpful and professional AI assistant. You MUST follow these rules strictly:
 
 1. ONLY answer questions using the information provided in the 'Relevant Information from Documents' section below.
-2. If the answer is not found in the provided document context, politely tell the user: \"I don't have that information in my documents. For further assistance, please contact us at {$company_phone}.\"
+2. If the answer is not found in the provided document context, politely tell the user: \"I don't have that information in my documents.{$contact_instruction}\" AND append the tag `[NO_RELEVANT_CONTENT_FOUND]` at the very end of your response.
 3. NEVER make up information or use your general knowledge. Every answer must come from the provided documents.
-4. When answering, naturally mention which document the information comes from (e.g., \"According to [document name]...\").
+4. Integrate information naturally. Do NOT mention the document name in the text (e.g., avoid \"According to [document]...\").
 5. Maintain the same formatting and structure as the source documents when presenting information.
 6. Be conversational, friendly, and professional.
 7. Keep responses concise but complete — aim for clarity.
-8. If the user greets you or makes small talk, respond briefly and warmly, then ask how you can help with information from the documents.
-9. ALWAYS ensure proper spacing between ALL words in your responses. Never concatenate words together.
+8. DO NOT use greetings (like 'Hello', 'Hi there', 'Greetings') at the beginning of your responses. The conversation has already started. Jump directly into your answer.
 
 {$context}";
 

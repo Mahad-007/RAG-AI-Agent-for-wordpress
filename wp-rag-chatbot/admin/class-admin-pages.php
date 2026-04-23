@@ -89,14 +89,14 @@ class WP_RAG_Admin_Pages {
             'wp-rag-admin-style',
             WP_RAG_PLUGIN_URL . 'admin/css/admin-style.css',
             [],
-            WP_RAG_VERSION
+            filemtime(WP_RAG_PLUGIN_DIR . 'admin/css/admin-style.css')
         );
 
         wp_enqueue_script(
             'wp-rag-admin-script',
             WP_RAG_PLUGIN_URL . 'admin/js/admin-script.js',
             ['jquery'],
-            WP_RAG_VERSION,
+            filemtime(WP_RAG_PLUGIN_DIR . 'admin/js/admin-script.js'),
             true
         );
 

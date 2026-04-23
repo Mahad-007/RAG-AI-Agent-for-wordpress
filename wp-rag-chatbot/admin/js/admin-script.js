@@ -214,6 +214,19 @@
   // ====================================
   let currentLeadsPage = 1;
 
+  window.deleteLead = function (id) {
+    if (!confirm("Are you sure you want to delete this lead?")) return;
+    apiCall(`leads/${id}`, "DELETE")
+      .done(function () {
+        showToast("Lead deleted");
+        loadLeads(currentLeadsPage);
+      })
+      .fail(function (xhr) {
+        const msg = xhr.responseJSON ? xhr.responseJSON.error : "Failed to delete lead";
+        showToast(msg, "error");
+      });
+  };
+
   function initLeads() {
     if ($("#leads-table").length === 0) return;
     loadLeads();
@@ -249,8 +262,9 @@
                         ${
                           lead.conversation_id
                             ? `<button class="wp-rag-btn wp-rag-btn-primary" onclick="window.location.href='admin.php?page=wp-rag-conversations&id=${lead.conversation_id}'">View Chat</button>`
-                            : "—"
+                            : ""
                         }
+                        <button class="wp-rag-btn wp-rag-btn-danger" style="margin-left: 4px;" onclick="deleteLead(${lead.id})">Delete</button>
                     </td>
                 </tr>`;
       });
@@ -291,7 +305,19 @@
     const uploadArea = $("#upload-area");
     const fileInput = $("#document-upload");
 
-    uploadArea.on("click", () => fileInput.trigger("click"));
+    // Open file picker when upload area is clicked, but not when the
+    // click originated from the hidden file input itself
+    uploadArea.on("click", function (e) {
+      if (e.target !== fileInput[0]) {
+        fileInput.trigger("click");
+      }
+    });
+
+    // Stop clicks on the file input from bubbling to the upload area
+    fileInput.on("click", function (e) {
+      e.stopPropagation();
+    });
+
     fileInput.on("change", function () {
       if (this.files.length > 0) uploadDocument(this.files[0]);
     });
@@ -546,6 +572,11 @@
 
   function initSettings() {
     if ($("#rag-settings-form").length === 0) return;
+
+    // Show the default provider's key row immediately so users can
+    // enter their API key even before (or if) the AJAX call completes
+    showProviderKeyRow($("#wp_rag_provider").val());
+
     loadSettings();
 
     $("#rag-settings-form").on("submit", function (e) {
@@ -559,10 +590,11 @@
       showProviderKeyRow(provider);
     });
 
-    $("#wp_rag_widget_color").on("input", function () {
+    $("#wp_rag_widget_color").on("input change", function () {
       const color = $(this).val();
       $("#color-value").text(color);
       $("#preview-fab").css("background", color);
+      $("#preview-fab").css("background-color", color);
     });
 
     // Test key buttons
@@ -617,6 +649,8 @@
       updateModelOptions(s.provider, s.model, s.embedding_model);
     }).fail(function () {
       showToast("Failed to load settings. Please refresh the page.", "error");
+      // Still show the key row so users can enter their API key
+      showProviderKeyRow($("#wp_rag_provider").val());
     });
   }
 

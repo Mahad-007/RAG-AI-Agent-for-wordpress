@@ -74,6 +74,11 @@
         document.documentElement.style.setProperty('--chat-primary', WIDGET_COLOR);
         document.documentElement.style.setProperty('--chat-primary-dark', darkenColor(WIDGET_COLOR, 20));
         document.documentElement.style.setProperty('--chat-primary-light', lightenColor(WIDGET_COLOR, 0.1));
+        
+        // Also apply to body to ensure inheritance is definitely caught
+        document.body.style.setProperty('--chat-primary', WIDGET_COLOR);
+        document.body.style.setProperty('--chat-primary-dark', darkenColor(WIDGET_COLOR, 20));
+        document.body.style.setProperty('--chat-primary-light', lightenColor(WIDGET_COLOR, 0.1));
 
         const posClass = WIDGET_POSITION === 'bottom-left' ? 'bottom-left' : '';
 
@@ -81,7 +86,7 @@
         const fab = document.createElement('button');
         fab.className = `wp-rag-fab ${posClass}`;
         fab.innerHTML = `
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
             </svg>
             <div class="wp-rag-fab-dot"></div>
@@ -102,7 +107,7 @@
                     </div>
                 </div>
                 <button class="wp-rag-chat-close" id="wp-rag-close">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <line x1="18" y1="6" x2="6" y2="18"></line>
                         <line x1="6" y1="6" x2="18" y2="18"></line>
                     </svg>
@@ -112,13 +117,12 @@
             <div class="wp-rag-chat-input">
                 <input type="text" id="wp-rag-input" placeholder="Type your message..." autocomplete="off">
                 <button class="wp-rag-chat-send" id="wp-rag-send">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <line x1="22" y1="2" x2="11" y2="13"></line>
                         <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
                     </svg>
                 </button>
             </div>
-            <div class="wp-rag-powered">Powered by AI</div>
         `;
 
         document.body.appendChild(chatWindow);
@@ -173,7 +177,7 @@
         // Update FAB icon
         if (isOpen) {
             fab.innerHTML = `
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <line x1="18" y1="6" x2="6" y2="18"></line>
                     <line x1="6" y1="6" x2="18" y2="18"></line>
                 </svg>
@@ -183,7 +187,7 @@
             document.getElementById('wp-rag-input').focus();
         } else {
             fab.innerHTML = `
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
                 </svg>
             `;
@@ -269,13 +273,8 @@
         bubble.className = 'wp-rag-msg-bubble';
         bubble.innerHTML = formatContent(content);
 
-        // Add sources
-        if (sources && sources.length > 0 && isBot) {
-            const sourcesDiv = document.createElement('div');
-            sourcesDiv.className = 'wp-rag-msg-sources';
-            sourcesDiv.textContent = 'Source: ' + sources.join(', ');
-            bubble.appendChild(sourcesDiv);
-        }
+        // Sources are intentionally hidden from view as per user request
+        // The data is still available if needed for debugging but not shown to user
 
         wrapper.appendChild(avatar);
         wrapper.appendChild(bubble);
@@ -366,6 +365,7 @@
         // Phone formatting
         document.getElementById('wp-rag-lead-phone').addEventListener('input', function (e) {
             let val = e.target.value.replace(/\D/g, '');
+            
             if (val.length > 10) val = val.substring(0, 10);
 
             if (val.length >= 6) {
@@ -374,6 +374,8 @@
                 e.target.value = '(' + val.substring(0, 3) + ') ' + val.substring(3);
             } else if (val.length > 0) {
                 e.target.value = '(' + val;
+            } else {
+                e.target.value = '';
             }
         });
 
@@ -391,8 +393,10 @@
         // Validate phone
         if (phone) {
             const cleanPhone = phone.replace(/\D/g, '');
-            if (cleanPhone.length !== 10) {
+            // Valid US Format: 10 digits, Area Code (1st digit) 2-9
+            if (cleanPhone.length !== 10 || cleanPhone[0] === '0' || cleanPhone[0] === '1') {
                 phoneInput.classList.add('error');
+                phoneError.textContent = 'Please enter a valid US phone number (e.g., (555) 123-4567)';
                 phoneError.style.display = 'block';
                 return;
             }
@@ -468,7 +472,13 @@
     }
 
     function darkenColor(hex, amount) {
+        if (!hex) return '#000000';
         hex = hex.replace('#', '');
+        if (hex.length === 3) {
+            hex = hex[0] + hex[0] + hex[1] + hex[1] + hex[2] + hex[2];
+        } else if (hex.length !== 6) {
+            return '#000000';
+        }
         let r = Math.max(0, parseInt(hex.substring(0, 2), 16) - amount);
         let g = Math.max(0, parseInt(hex.substring(2, 4), 16) - amount);
         let b = Math.max(0, parseInt(hex.substring(4, 6), 16) - amount);
@@ -476,7 +486,13 @@
     }
 
     function lightenColor(hex, alpha) {
+        if (!hex) return `rgba(0, 0, 0, ${alpha})`;
         hex = hex.replace('#', '');
+        if (hex.length === 3) {
+            hex = hex[0] + hex[0] + hex[1] + hex[1] + hex[2] + hex[2];
+        } else if (hex.length !== 6) {
+            return `rgba(0, 0, 0, ${alpha})`;
+        }
         let r = parseInt(hex.substring(0, 2), 16);
         let g = parseInt(hex.substring(2, 4), 16);
         let b = parseInt(hex.substring(4, 6), 16);

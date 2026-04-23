@@ -15,10 +15,18 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('WP_RAG_VERSION', '1.0.0');
-define('WP_RAG_PLUGIN_DIR', plugin_dir_path(__FILE__));
-define('WP_RAG_PLUGIN_URL', plugin_dir_url(__FILE__));
-define('WP_RAG_PLUGIN_BASENAME', plugin_basename(__FILE__));
+if (!defined('WP_RAG_VERSION')) {
+    define('WP_RAG_VERSION', '1.0.0');
+}
+if (!defined('WP_RAG_PLUGIN_DIR')) {
+    define('WP_RAG_PLUGIN_DIR', plugin_dir_path(__FILE__));
+}
+if (!defined('WP_RAG_PLUGIN_URL')) {
+    define('WP_RAG_PLUGIN_URL', plugin_dir_url(__FILE__));
+}
+if (!defined('WP_RAG_PLUGIN_BASENAME')) {
+    define('WP_RAG_PLUGIN_BASENAME', plugin_basename(__FILE__));
+}
 
 // Include files
 require_once WP_RAG_PLUGIN_DIR . 'includes/providers/class-llm-provider.php';
@@ -36,24 +44,31 @@ require_once WP_RAG_PLUGIN_DIR . 'admin/class-admin-pages.php';
 /**
  * Main plugin class
  */
-class WP_RAG_Chatbot {
+if (!class_exists('WP_RAG_Chatbot')) {
+class WP_RAG_Chatbot
+{
 
     private static $instance = null;
 
-    public static function get_instance() {
+    public static function get_instance()
+    {
         if (null === self::$instance) {
             self::$instance = new self();
         }
         return self::$instance;
     }
 
-    private function __construct() {
+    private function __construct()
+    {
         register_activation_hook(__FILE__, [$this, 'activate']);
         register_deactivation_hook(__FILE__, [$this, 'deactivate']);
 
         add_action('init', [$this, 'init']);
         add_action('rest_api_init', [$this, 'register_rest_routes']);
         add_action('wp_enqueue_scripts', [$this, 'enqueue_frontend_assets']);
+
+        // Ensure DOCX uploads are allowed
+        add_filter('upload_mimes', [$this, 'allow_docx_upload']);
 
         if (is_admin()) {
             $admin = new WP_RAG_Admin_Pages();
@@ -62,9 +77,22 @@ class WP_RAG_Chatbot {
     }
 
     /**
+     * Allow DOCX file uploads
+     */
+    public function allow_docx_upload($mimes)
+    {
+        if (!is_array($mimes)) {
+            $mimes = [];
+        }
+        $mimes['docx'] = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+        return $mimes;
+    }
+
+    /**
      * Plugin activation — create database tables
      */
-    public function activate() {
+    public function activate()
+    {
         global $wpdb;
         $charset_collate = $wpdb->get_charset_collate();
 
@@ -159,19 +187,19 @@ class WP_RAG_Chatbot {
 
         // Set default options
         $defaults = [
-            'wp_rag_provider'       => 'openai',
-            'wp_rag_model'          => 'gpt-4o-mini',
-            'wp_rag_embedding_model'=> 'text-embedding-3-small',
+            'wp_rag_provider' => 'openai',
+            'wp_rag_model' => 'gpt-4o-mini',
+            'wp_rag_embedding_model' => 'text-embedding-3-small',
             'wp_rag_api_key_openai' => '',
             'wp_rag_api_key_anthropic' => '',
             'wp_rag_api_key_google' => '',
             'wp_rag_api_key_openrouter' => '',
-            'wp_rag_company_phone'  => '',
-            'wp_rag_widget_color'   => '#6C63FF',
-            'wp_rag_widget_position'=> 'bottom-right',
+            'wp_rag_company_phone' => '',
+            'wp_rag_widget_color' => '#6C63FF',
+            'wp_rag_widget_position' => 'bottom-right',
             'wp_rag_widget_welcome' => 'Hi there! 👋 How can I help you today?',
-            'wp_rag_bot_name'       => 'AI Assistant',
-            'wp_rag_lead_trigger'   => 3,
+            'wp_rag_bot_name' => 'AI Assistant',
+            'wp_rag_lead_trigger' => 3,
         ];
 
         foreach ($defaults as $key => $value) {
@@ -187,21 +215,24 @@ class WP_RAG_Chatbot {
     /**
      * Plugin deactivation
      */
-    public function deactivate() {
+    public function deactivate()
+    {
         flush_rewrite_rules();
     }
 
     /**
      * Initialize plugin
      */
-    public function init() {
+    public function init()
+    {
         // Nothing extra needed for now
     }
 
     /**
      * Register REST API routes
      */
-    public function register_rest_routes() {
+    public function register_rest_routes()
+    {
         $rest_api = new WP_RAG_REST_API();
         $rest_api->register_routes();
     }
@@ -209,7 +240,8 @@ class WP_RAG_Chatbot {
     /**
      * Enqueue frontend chat widget assets
      */
-    public function enqueue_frontend_assets() {
+    public function enqueue_frontend_assets()
+    {
         if (is_admin()) {
             return;
         }
@@ -225,33 +257,34 @@ class WP_RAG_Chatbot {
             'wp-rag-chat-widget',
             WP_RAG_PLUGIN_URL . 'assets/css/chat-widget.css',
             [],
-            WP_RAG_VERSION
+            filemtime(WP_RAG_PLUGIN_DIR . 'assets/css/chat-widget.css')
         );
 
         wp_enqueue_script(
             'wp-rag-chat-widget',
             WP_RAG_PLUGIN_URL . 'assets/js/chat-widget.js',
             [],
-            WP_RAG_VERSION,
+            filemtime(WP_RAG_PLUGIN_DIR . 'assets/js/chat-widget.js'),
             true
         );
 
         wp_localize_script('wp-rag-chat-widget', 'wpRagChatbot', [
-            'restUrl'        => esc_url_raw(rest_url('rag-chatbot/v1/')),
-            'nonce'          => wp_create_nonce('wp_rest'),
-            'widgetColor'    => sanitize_hex_color($widget_color),
+            'restUrl' => esc_url_raw(rest_url('rag-chatbot/v1/')),
+            'nonce' => wp_create_nonce('wp_rest'),
+            'widgetColor' => sanitize_hex_color($widget_color),
             'widgetPosition' => $widget_position,
             'welcomeMessage' => esc_html($welcome_message),
-            'botName'        => esc_html($bot_name),
-            'leadTrigger'    => $lead_trigger,
-            'companyPhone'   => esc_html($company_phone),
+            'botName' => esc_html($bot_name),
+            'leadTrigger' => $lead_trigger,
+            'companyPhone' => esc_html($company_phone),
         ]);
     }
 
     /**
      * Get LLM provider instance
      */
-    public static function get_provider($provider_name = null) {
+    public static function get_provider($provider_name = null)
+    {
         if (!$provider_name) {
             $provider_name = get_option('wp_rag_provider', 'openai');
         }
@@ -276,7 +309,8 @@ class WP_RAG_Chatbot {
     /**
      * Get embedding provider (falls back to OpenAI for providers without embedding support)
      */
-    public static function get_embedding_provider() {
+    public static function get_embedding_provider()
+    {
         $provider_name = get_option('wp_rag_provider', 'openai');
 
         if ($provider_name === 'anthropic') {
@@ -290,11 +324,16 @@ class WP_RAG_Chatbot {
                 return new WP_RAG_OpenAI_Provider($api_key);
             }
             $api_key = get_option('wp_rag_api_key_google', '');
-            return new WP_RAG_Google_Provider($api_key);
+            if (!empty($api_key)) {
+                return new WP_RAG_Google_Provider($api_key);
+            }
+            // No embedding-capable provider has a valid API key
+            return null;
         }
 
         return self::get_provider($provider_name);
     }
+}
 }
 
 // Initialize the plugin

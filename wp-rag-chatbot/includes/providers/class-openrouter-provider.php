@@ -74,8 +74,19 @@ class WP_RAG_OpenRouter_Provider extends WP_RAG_LLM_Provider {
             return $response;
         }
 
+        $content = '';
+        if (
+            is_array($response)
+            && isset($response['choices'])
+            && is_array($response['choices'])
+            && !empty($response['choices'])
+            && isset($response['choices'][0]['message']['content'])
+        ) {
+            $content = $response['choices'][0]['message']['content'];
+        }
+
         return [
-            'content' => $response['choices'][0]['message']['content'] ?? '',
+            'content' => $content,
             'usage'   => $response['usage'] ?? [],
         ];
     }
@@ -95,9 +106,24 @@ class WP_RAG_OpenRouter_Provider extends WP_RAG_LLM_Provider {
             'input' => $texts,
         ];
 
-        // Request reduced dimensions if using OpenAI embedding 3
+        // Request dimensions if using OpenAI embedding 3
         if (strpos($model, 'text-embedding-3') !== false) {
-            $body['dimensions'] = 512;
+            $configured_dims = get_option('wp_rag_embedding_dimensions', '');
+            if (!empty($configured_dims) && intval($configured_dims) > 0) {
+                $body['dimensions'] = intval($configured_dims);
+            } else {
+                // Fallback to model-native default dimensions
+                $model_defaults = [
+                    'text-embedding-3-small' => 1536,
+                    'text-embedding-3-large' => 3072,
+                ];
+                foreach ($model_defaults as $model_key => $default_dim) {
+                    if (strpos($model, $model_key) !== false) {
+                        $body['dimensions'] = $default_dim;
+                        break;
+                    }
+                }
+            }
         }
 
         $response = $this->http_request(

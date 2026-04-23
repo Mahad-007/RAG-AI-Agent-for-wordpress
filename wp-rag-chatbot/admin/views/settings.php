@@ -1,4 +1,5 @@
-<?php if (!defined('ABSPATH')) exit; ?>
+<?php if (!defined('ABSPATH'))
+    exit; ?>
 <div class="wrap wp-rag-admin">
     <h1 class="wp-rag-page-title">
         <span class="dashicons dashicons-admin-generic"></span>
@@ -39,39 +40,47 @@
                 <p class="description" id="embedding-note"></p>
             </div>
 
-            <!-- API Key fields — only the relevant one will be shown -->
-            <div class="wp-rag-form-row wp-rag-key-row" id="openai-key-row" style="display:none;">
+            <!-- API Key fields — JS will show only the relevant one -->
+            <div class="wp-rag-form-row wp-rag-key-row" id="openai-key-row">
                 <label for="wp_rag_api_key_openai">OpenAI API Key</label>
                 <div class="wp-rag-key-input-group">
-                    <input type="password" id="wp_rag_api_key_openai" name="wp_rag_api_key_openai" placeholder="sk-..." autocomplete="off">
+                    <input type="password" id="wp_rag_api_key_openai" name="wp_rag_api_key_openai" placeholder="sk-..."
+                        autocomplete="off">
                     <button type="button" class="button wp-rag-test-key-btn" data-provider="openai">🔑 Test Key</button>
                 </div>
             </div>
 
-            <div class="wp-rag-form-row wp-rag-key-row" id="anthropic-key-row" style="display:none;">
+            <div class="wp-rag-form-row wp-rag-key-row" id="anthropic-key-row">
                 <label for="wp_rag_api_key_anthropic">Anthropic API Key</label>
                 <div class="wp-rag-key-input-group">
-                    <input type="password" id="wp_rag_api_key_anthropic" name="wp_rag_api_key_anthropic" placeholder="sk-ant-..." autocomplete="off">
-                    <button type="button" class="button wp-rag-test-key-btn" data-provider="anthropic">🔑 Test Key</button>
+                    <input type="password" id="wp_rag_api_key_anthropic" name="wp_rag_api_key_anthropic"
+                        placeholder="sk-ant-..." autocomplete="off">
+                    <button type="button" class="button wp-rag-test-key-btn" data-provider="anthropic">🔑 Test
+                        Key</button>
                 </div>
-                <p class="description">Note: Anthropic doesn't provide embeddings. An OpenAI, Google, or OpenRouter key is also needed for document processing.</p>
+                <p class="description">Note: Anthropic doesn't provide embeddings. An OpenAI, Google, or OpenRouter key
+                    is also needed for document processing.</p>
             </div>
 
-            <div class="wp-rag-form-row wp-rag-key-row" id="google-key-row" style="display:none;">
+            <div class="wp-rag-form-row wp-rag-key-row" id="google-key-row">
                 <label for="wp_rag_api_key_google">Google API Key</label>
                 <div class="wp-rag-key-input-group">
-                    <input type="password" id="wp_rag_api_key_google" name="wp_rag_api_key_google" placeholder="AI..." autocomplete="off">
+                    <input type="password" id="wp_rag_api_key_google" name="wp_rag_api_key_google" placeholder="AI..."
+                        autocomplete="off">
                     <button type="button" class="button wp-rag-test-key-btn" data-provider="google">🔑 Test Key</button>
                 </div>
             </div>
 
-            <div class="wp-rag-form-row wp-rag-key-row" id="openrouter-key-row" style="display:none;">
+            <div class="wp-rag-form-row wp-rag-key-row" id="openrouter-key-row">
                 <label for="wp_rag_api_key_openrouter">OpenRouter API Key</label>
                 <div class="wp-rag-key-input-group">
-                    <input type="password" id="wp_rag_api_key_openrouter" name="wp_rag_api_key_openrouter" placeholder="sk-or-..." autocomplete="off">
-                    <button type="button" class="button wp-rag-test-key-btn" data-provider="openrouter">🔑 Test Key</button>
+                    <input type="password" id="wp_rag_api_key_openrouter" name="wp_rag_api_key_openrouter"
+                        placeholder="sk-or-..." autocomplete="off">
+                    <button type="button" class="button wp-rag-test-key-btn" data-provider="openrouter">🔑 Test
+                        Key</button>
                 </div>
-                <p class="description">Get your key from <a href="https://openrouter.ai/keys" target="_blank">openrouter.ai/keys</a>. One key gives you access to 100+ models.</p>
+                <p class="description">Get your key from <a href="https://openrouter.ai/keys" target="_blank"
+                        rel="noopener noreferrer">openrouter.ai/keys</a>. One key gives you access to 100+ models.</p>
             </div>
 
             <div class="wp-rag-test-result" id="test-result" style="display:none;"></div>
@@ -87,7 +96,8 @@
             <div class="wp-rag-form-row">
                 <label for="wp_rag_company_phone">Company Phone Number</label>
                 <input type="text" id="wp_rag_company_phone" name="wp_rag_company_phone" placeholder="(555) 123-4567">
-                <p class="description">The phone number the bot will share when it can't answer a question from documents.</p>
+                <p class="description">The phone number the bot will share when it can't answer a question from
+                    documents.</p>
             </div>
 
             <div class="wp-rag-form-row">
@@ -111,7 +121,8 @@
 
             <div class="wp-rag-form-row">
                 <label for="wp_rag_widget_welcome">Welcome Message</label>
-                <textarea id="wp_rag_widget_welcome" name="wp_rag_widget_welcome" rows="3" placeholder="Hi there! 👋 How can I help you today?"></textarea>
+                <textarea id="wp_rag_widget_welcome" name="wp_rag_widget_welcome" rows="3"
+                    placeholder="Hi there! 👋 How can I help you today?"></textarea>
             </div>
 
             <div class="wp-rag-form-row">

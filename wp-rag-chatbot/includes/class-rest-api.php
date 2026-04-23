@@ -36,6 +36,13 @@ class WP_RAG_REST_API {
             'permission_callback' => [$this, 'admin_permission_check'],
         ]);
 
+        // Admin: Delete lead
+        register_rest_route($this->namespace, '/leads/(?P<id>\d+)', [
+            'methods'             => 'DELETE',
+            'callback'            => [$this, 'delete_lead'],
+            'permission_callback' => [$this, 'admin_permission_check'],
+        ]);
+
         // Admin: Documents (upload + list)
         register_rest_route($this->namespace, '/documents', [
             [
@@ -158,8 +165,20 @@ class WP_RAG_REST_API {
         // Validate phone if provided
         if (!empty($phone)) {
             $clean_phone = preg_replace('/[^0-9]/', '', $phone);
+            
+            // NANP Validation: 10 digits
             if (strlen($clean_phone) !== 10) {
-                return new WP_REST_Response(['error' => 'Please enter a valid US phone number'], 400);
+                return new WP_REST_Response(['error' => 'Please enter a valid 10-digit US phone number'], 400);
+            }
+
+            // NANP Validation: Area code (first digit) cannot be 0 or 1
+            if ($clean_phone[0] === '0' || $clean_phone[0] === '1') {
+                return new WP_REST_Response(['error' => 'Invalid area code. US phone numbers cannot start with 0 or 1.'], 400);
+            }
+
+            // NANP Validation: Exchange code (fourth digit) cannot be 0 or 1
+            if ($clean_phone[3] === '0' || $clean_phone[3] === '1') {
+                return new WP_REST_Response(['error' => 'Invalid exchange code. The digit after area code cannot be 0 or 1.'], 400);
             }
         }
 
@@ -186,6 +205,28 @@ class WP_RAG_REST_API {
 
         $manager = new WP_RAG_Conversation_Manager();
         return new WP_REST_Response($manager->get_leads($page, $per_page), 200);
+    }
+
+    /**
+     * Delete a lead
+     */
+    public function delete_lead($request) {
+        global $wpdb;
+        $lead_id = intval($request['id']);
+
+        $leads_table = $wpdb->prefix . 'rag_leads';
+
+        $lead = $wpdb->get_row(
+            $wpdb->prepare("SELECT id FROM $leads_table WHERE id = %d", $lead_id)
+        );
+
+        if (!$lead) {
+            return new WP_REST_Response(['error' => 'Lead not found'], 404);
+        }
+
+        $wpdb->delete($leads_table, ['id' => $lead_id], ['%d']);
+
+        return new WP_REST_Response(['success' => true], 200);
     }
 
     /**
@@ -517,7 +558,14 @@ class WP_RAG_REST_API {
 
         // Test with a minimal chat request
         $models = $test_provider->get_models();
-        $first_model = array_keys($models)[0] ?? '';
+        if (!is_array($models) || empty($models)) {
+            return new WP_REST_Response([
+                'success' => false,
+                'message' => 'No models available for this provider',
+            ], 200);
+        }
+        $model_keys = array_keys($models);
+        $first_model = $model_keys[0];
 
         $result = $test_provider->chat(
             [['role' => 'user', 'content' => 'Say OK']],
