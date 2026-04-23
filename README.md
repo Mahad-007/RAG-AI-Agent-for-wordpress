@@ -275,6 +275,16 @@ Pull requests are welcome. For major changes, open an issue first to discuss wha
 4. Push to the branch: `git push origin feature/pdf-support`
 5. Open a Pull Request
 
+### Local Development Setup
+
+```bash
+git clone https://github.com/YOUR_USERNAME/wp-rag-chatbot.git
+cd wp-rag-chatbot
+composer install
+```
+
+Set up a local WordPress instance (e.g. with [LocalWP](https://localwp.com)) and symlink the plugin folder into `wp-content/plugins/`.
+
 ---
 
 ## License
