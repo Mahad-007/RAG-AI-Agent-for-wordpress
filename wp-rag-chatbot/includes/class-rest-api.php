@@ -303,8 +303,10 @@ class WP_RAG_REST_API {
                 'file_path' => $upload['file'],
                 'file_size' => $file['size'],
                 'status'    => 'pending',
+                'source'    => 'upload',
+                'source_id' => null,
             ],
-            ['%s', '%s', '%s', '%d', '%s']
+            ['%s', '%s', '%s', '%d', '%s', '%s', '%s']
         );
 
         $document_id = $wpdb->insert_id;

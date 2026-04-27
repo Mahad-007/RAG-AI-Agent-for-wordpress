@@ -256,6 +256,8 @@ class WP_RAG_Chatbot
             if (!in_array('source', $columns)) {
                 $wpdb->query("ALTER TABLE $table ADD COLUMN source varchar(20) DEFAULT 'upload' AFTER status");
                 $wpdb->query("ALTER TABLE $table ADD INDEX source (source)");
+                // Backfill existing uploaded documents
+                $wpdb->query("UPDATE $table SET source = 'upload' WHERE source IS NULL");
             }
 
             if (!in_array('source_id', $columns)) {
