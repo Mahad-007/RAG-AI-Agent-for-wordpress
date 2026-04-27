@@ -298,9 +298,24 @@
   // ====================================
   // DOCUMENTS PAGE
   // ====================================
+  // Source type labels for display
+  const sourceLabels = {
+    upload: "Upload",
+    site_post: "Post",
+    site_page: "Page",
+    site_product: "Product",
+    site_cpt: "CPT",
+    site_info: "Site Info",
+  };
+
   function initDocuments() {
     if ($("#documents-table").length === 0) return;
     loadDocuments();
+    loadSiteSyncStatus();
+
+    // Site content sync buttons
+    $("#sync-site-content-btn").on("click", syncSiteContent);
+    $("#delete-site-content-btn").on("click", deleteSiteContent);
 
     const uploadArea = $("#upload-area");
     const fileInput = $("#document-upload");
@@ -410,7 +425,7 @@
 
       if (docs.length === 0) {
         tbody.html(
-          '<tr><td colspan="6" class="wp-rag-empty">No documents uploaded yet</td></tr>',
+          '<tr><td colspan="7" class="wp-rag-empty">No documents yet</td></tr>',
         );
         return;
       }
@@ -418,14 +433,18 @@
       let html = "";
       docs.forEach((doc) => {
         const statusClass = "wp-rag-status-" + doc.status;
-        const size = doc.file_size
-          ? (doc.file_size / 1024).toFixed(1) + " KB"
+        const source = doc.source || "upload";
+        const sourceLabel = sourceLabels[source] || source;
+        const isUpload = source === "upload";
+        const fileInfo = isUpload
+          ? `${doc.filename} <small>(${doc.file_size ? (doc.file_size / 1024).toFixed(1) + " KB" : "—"})</small>`
           : "—";
         html += `<tr>
                     <td><strong>${doc.title}</strong></td>
-                    <td>${doc.filename} <small>(${size})</small></td>
+                    <td>${fileInfo}</td>
                     <td>${doc.chunk_count || 0}</td>
                     <td><span class="wp-rag-status ${statusClass}">${doc.status}</span></td>
+                    <td><span class="wp-rag-source wp-rag-source-${source}">${sourceLabel}</span></td>
                     <td>${formatDate(doc.created_at)}</td>
                     <td>
                         ${
@@ -467,6 +486,114 @@
         showToast("Failed to delete document", "error");
       });
   };
+
+  // ====================================
+  // SITE CONTENT SYNC
+  // ====================================
+  function loadSiteSyncStatus() {
+    const container = $("#site-sync-status");
+    if (container.length === 0) return;
+
+    apiCall("site-content/status")
+      .done(function (data) {
+        if (data.total_documents === 0) {
+          container.html(
+            '<p style="color: #666;">No site content synced yet. Click "Sync Site Content" to get started.</p>',
+          );
+          return;
+        }
+
+        let html = '<div class="wp-rag-sync-stats">';
+        html += `<span><strong>${data.total_documents}</strong> documents</span>`;
+        html += `<span><strong>${data.total_chunks}</strong> chunks</span>`;
+
+        if (data.by_source) {
+          const parts = [];
+          Object.entries(data.by_source).forEach(([src, info]) => {
+            const label = sourceLabels[src] || src;
+            parts.push(`${info.documents} ${label.toLowerCase()}${info.documents !== 1 ? "s" : ""}`);
+          });
+          if (parts.length > 0) {
+            html += `<span>(${parts.join(", ")})</span>`;
+          }
+        }
+
+        if (data.last_sync) {
+          html += `<span>Last sync: ${formatDate(data.last_sync)}</span>`;
+        }
+        html += "</div>";
+        container.html(html);
+      })
+      .fail(function () {
+        container.html('<p style="color: #666;">Could not load sync status.</p>');
+      });
+  }
+
+  function syncSiteContent() {
+    const btn = $("#sync-site-content-btn");
+    const progressText = $("#sync-progress-text");
+
+    btn.prop("disabled", true);
+    btn.html(
+      '<span class="dashicons dashicons-update wp-rag-spin" style="font-size: 16px; width: 16px; height: 16px; margin-right: 4px;"></span> Syncing...',
+    );
+    progressText.show().text("Syncing site content, this may take a moment...");
+
+    $.ajax({
+      url: API + "site-content/sync",
+      method: "POST",
+      timeout: 300000,
+      beforeSend: function (xhr) {
+        xhr.setRequestHeader("X-WP-Nonce", NONCE);
+      },
+    })
+      .done(function (data) {
+        const errCount = data.errors ? data.errors.length : 0;
+        if (errCount > 0) {
+          showToast(
+            `Synced ${data.synced} items with ${errCount} error(s)`,
+            "info",
+          );
+        } else {
+          showToast(`Successfully synced ${data.synced} items!`);
+        }
+        loadDocuments();
+        loadSiteSyncStatus();
+      })
+      .fail(function (xhr) {
+        const err = xhr.responseJSON
+          ? xhr.responseJSON.error
+          : "Sync failed";
+        showToast("Sync failed: " + err, "error");
+      })
+      .always(function () {
+        btn
+          .prop("disabled", false)
+          .html(
+            '<span class="dashicons dashicons-update" style="font-size: 16px; width: 16px; height: 16px; margin-right: 4px;"></span> Sync Site Content',
+          );
+        progressText.hide();
+      });
+  }
+
+  function deleteSiteContent() {
+    if (
+      !confirm(
+        "Remove all site-synced content from the chatbot? Uploaded documents will not be affected.",
+      )
+    )
+      return;
+
+    apiCall("site-content", "DELETE")
+      .done(function (data) {
+        showToast(`Removed ${data.deleted} site content document(s)`);
+        loadDocuments();
+        loadSiteSyncStatus();
+      })
+      .fail(function () {
+        showToast("Failed to remove site content", "error");
+      });
+  }
 
   // ====================================
   // CONVERSATIONS PAGE
@@ -633,6 +760,10 @@
       $("#wp_rag_bot_name").val(s.bot_name);
       $("#wp_rag_lead_trigger").val(s.lead_trigger);
 
+      // Site content sync settings
+      $("#wp_rag_auto_sync").prop("checked", s.auto_sync === "1");
+      $("#wp_rag_sync_post_types").val(s.sync_post_types);
+
       // Show masked API keys as placeholders
       if (s.api_key_openai)
         $("#wp_rag_api_key_openai").attr("placeholder", s.api_key_openai + ' (saved)');
@@ -723,12 +854,16 @@
       "wp_rag_widget_welcome",
       "wp_rag_bot_name",
       "wp_rag_lead_trigger",
+      "wp_rag_sync_post_types",
     ];
 
     fields.forEach((field) => {
       const el = $(`#${field}`);
       if (el.length) data[field] = el.val();
     });
+
+    // Checkbox: auto_sync
+    data["wp_rag_auto_sync"] = $("#wp_rag_auto_sync").is(":checked") ? "1" : "0";
 
     // Only send API keys if user typed a new one (not the masked placeholder)
     ["openai", "anthropic", "google", "openrouter"].forEach((provider) => {

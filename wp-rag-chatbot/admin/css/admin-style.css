@@ -310,6 +310,72 @@
   color: var(--rag-danger);
 }
 
+/* Source Badges */
+.wp-rag-source {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.wp-rag-source-upload {
+  background: rgba(59, 130, 246, 0.1);
+  color: var(--rag-info);
+}
+
+.wp-rag-source-site_post {
+  background: rgba(16, 185, 129, 0.1);
+  color: var(--rag-success);
+}
+
+.wp-rag-source-site_page {
+  background: rgba(108, 99, 255, 0.1);
+  color: var(--rag-primary);
+}
+
+.wp-rag-source-site_product {
+  background: rgba(245, 158, 11, 0.1);
+  color: var(--rag-warning);
+}
+
+.wp-rag-source-site_cpt {
+  background: rgba(107, 114, 128, 0.1);
+  color: var(--rag-text-secondary);
+}
+
+.wp-rag-source-site_info {
+  background: rgba(139, 92, 246, 0.1);
+  color: #8b5cf6;
+}
+
+/* Site Sync Stats */
+.wp-rag-sync-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: center;
+  font-size: 14px;
+  color: var(--rag-text-secondary);
+}
+
+.wp-rag-sync-stats strong {
+  color: var(--rag-text);
+}
+
+/* Spin animation for sync button */
+@keyframes wp-rag-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.wp-rag-spin {
+  animation: wp-rag-spin 1s linear infinite;
+  display: inline-block;
+}
+
 /* Upload Area */
 .wp-rag-upload-area {
   border: 2px dashed var(--rag-border);

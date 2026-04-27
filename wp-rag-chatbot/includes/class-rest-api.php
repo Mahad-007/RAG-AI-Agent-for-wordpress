@@ -112,6 +112,27 @@ class WP_RAG_REST_API {
             'callback'            => [$this, 'test_api_key'],
             'permission_callback' => [$this, 'admin_permission_check'],
         ]);
+
+        // Admin: Site content sync
+        register_rest_route($this->namespace, '/site-content/sync', [
+            'methods'             => 'POST',
+            'callback'            => [$this, 'sync_site_content'],
+            'permission_callback' => [$this, 'admin_permission_check'],
+        ]);
+
+        // Admin: Site content status
+        register_rest_route($this->namespace, '/site-content/status', [
+            'methods'             => 'GET',
+            'callback'            => [$this, 'get_site_content_status'],
+            'permission_callback' => [$this, 'admin_permission_check'],
+        ]);
+
+        // Admin: Delete all site content
+        register_rest_route($this->namespace, '/site-content', [
+            'methods'             => 'DELETE',
+            'callback'            => [$this, 'delete_site_content'],
+            'permission_callback' => [$this, 'admin_permission_check'],
+        ]);
     }
 
     /**
@@ -447,6 +468,8 @@ class WP_RAG_REST_API {
             'wp_rag_widget_welcome',
             'wp_rag_bot_name',
             'wp_rag_lead_trigger',
+            'wp_rag_auto_sync',
+            'wp_rag_sync_post_types',
         ];
 
         foreach ($params as $key => $value) {
@@ -492,6 +515,8 @@ class WP_RAG_REST_API {
                 'widget_welcome'  => get_option('wp_rag_widget_welcome', 'Hi there! 👋 How can I help you today?'),
                 'bot_name'        => get_option('wp_rag_bot_name', 'AI Assistant'),
                 'lead_trigger'    => get_option('wp_rag_lead_trigger', 3),
+                'auto_sync'       => get_option('wp_rag_auto_sync', '0'),
+                'sync_post_types' => get_option('wp_rag_sync_post_types', 'post,page'),
             ],
             'providers' => [
                 'openai'    => [
@@ -582,6 +607,81 @@ class WP_RAG_REST_API {
         return new WP_REST_Response([
             'success' => true,
             'message' => 'API key is valid! Response: ' . substr($result['content'] ?? 'OK', 0, 50),
+        ], 200);
+    }
+
+    /**
+     * Trigger full site content sync
+     */
+    public function sync_site_content($request) {
+        // Prevent concurrent syncs
+        if (get_transient('wp_rag_sync_lock')) {
+            return new WP_REST_Response(['error' => 'A sync is already in progress. Please wait.'], 409);
+        }
+        set_transient('wp_rag_sync_lock', true, 300);
+
+        // Allow more time for large sites
+        if (function_exists('set_time_limit')) {
+            set_time_limit(300);
+        }
+
+        $processor = new WP_RAG_Site_Content_Processor();
+        $result = $processor->sync_all();
+
+        update_option('wp_rag_last_sync', current_time('mysql'));
+        delete_transient('wp_rag_sync_lock');
+
+        return new WP_REST_Response($result, 200);
+    }
+
+    /**
+     * Get site content sync status
+     */
+    public function get_site_content_status($request) {
+        $processor = new WP_RAG_Site_Content_Processor();
+        return new WP_REST_Response($processor->get_sync_status(), 200);
+    }
+
+    /**
+     * Delete all site-sourced content
+     */
+    public function delete_site_content($request) {
+        global $wpdb;
+
+        $docs_table = $wpdb->prefix . 'rag_documents';
+        $chunks_table = $wpdb->prefix . 'rag_chunks';
+
+        // Get all site-sourced document IDs
+        $doc_ids = $wpdb->get_col(
+            "SELECT id FROM $docs_table WHERE source != 'upload'"
+        );
+
+        if (empty($doc_ids)) {
+            return new WP_REST_Response(['success' => true, 'deleted' => 0], 200);
+        }
+
+        // Delete chunks for all site-sourced documents
+        $placeholders = implode(',', array_fill(0, count($doc_ids), '%d'));
+        $wpdb->query(
+            $wpdb->prepare(
+                "DELETE FROM $chunks_table WHERE document_id IN ($placeholders)",
+                ...$doc_ids
+            )
+        );
+
+        // Delete the documents
+        $wpdb->query(
+            $wpdb->prepare(
+                "DELETE FROM $docs_table WHERE id IN ($placeholders)",
+                ...$doc_ids
+            )
+        );
+
+        delete_option('wp_rag_last_sync');
+
+        return new WP_REST_Response([
+            'success' => true,
+            'deleted' => count($doc_ids),
         ], 200);
     }
 }

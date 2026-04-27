@@ -1,8 +1,8 @@
 # WP RAG Chatbot
 
-> Turn your documents into a 24/7 AI chatbot — no coding required.
+> Turn your WordPress site and documents into a 24/7 AI chatbot — no coding required.
 
-Upload your product manuals, FAQs, or internal docs and let your website answer visitor questions automatically. Captures leads while you sleep.
+Upload your documents **or sync your WordPress content** (posts, pages, products) and let your website answer visitor questions automatically. Captures leads while you sleep.
 
 ![WordPress](https://img.shields.io/badge/WordPress-6.0%2B-blue?logo=wordpress)
 ![PHP](https://img.shields.io/badge/PHP-8.0%2B-purple?logo=php)
@@ -12,9 +12,10 @@ Upload your product manuals, FAQs, or internal docs and let your website answer 
 
 ## What It Does
 
-WP RAG Chatbot uses **Retrieval-Augmented Generation (RAG)** to answer questions strictly from your uploaded documents — not from general AI knowledge. This means:
+WP RAG Chatbot uses **Retrieval-Augmented Generation (RAG)** to answer questions from your uploaded documents **and your WordPress site content** — not from general AI knowledge. This means:
 
 - Answers are grounded in *your* content, not hallucinated
+- The chatbot knows about your posts, pages, products, and uploaded docs
 - Visitors get instant, accurate responses 24/7
 - You capture contact information from interested visitors automatically
 
@@ -24,6 +25,8 @@ WP RAG Chatbot uses **Retrieval-Augmented Generation (RAG)** to answer questions
 
 ### Core
 - **Document-Powered Q&A** — Upload DOCX files; the bot answers only from their content
+- **WordPress Site Awareness** — Sync your posts, pages, WooCommerce products, and custom post types so the chatbot knows your entire site
+- **Auto-Sync** — Optionally keep the chatbot up-to-date automatically when you publish or edit content
 - **RAG Pipeline** — Automatic chunking, semantic embeddings, cosine similarity search
 - **Lead Capture** — Collects phone, name, and email after a configurable number of messages
 - **Multi-Turn Conversations** — Maintains context across the full chat session
@@ -40,9 +43,9 @@ WP RAG Chatbot uses **Retrieval-Augmented Generation (RAG)** to answer questions
 ### Admin Dashboard
 - **Analytics** — Conversations, messages, leads, top queries (7-day rolling)
 - **Leads Manager** — View and export captured contacts as CSV
-- **Document Manager** — Upload, process, and delete documents; track processing status
+- **Document Manager** — Upload DOCX files, sync site content, track processing status with source badges
 - **Conversation Viewer** — Browse all chat sessions and message history
-- **Settings** — Configure AI provider, API keys, widget appearance, lead trigger threshold
+- **Settings** — Configure AI provider, API keys, widget appearance, lead trigger threshold, auto-sync preferences
 
 ### Widget Customization
 - Bot name and welcome message
@@ -71,15 +74,15 @@ WP RAG Chatbot uses **Retrieval-Augmented Generation (RAG)** to answer questions
 2. In your WordPress admin, go to **Plugins → Add New → Upload Plugin**
 3. Upload the ZIP file and click **Install Now**
 4. Click **Activate Plugin**
-5. Go to **WP RAG Chatbot → Settings** and enter your API key
-6. Go to **Documents** and upload your first DOCX file
+5. Go to **WP RAG Chatbot -> Settings** and enter your API key
+6. Go to **Documents** and upload a DOCX file or click **Sync Site Content** to ingest your WordPress posts and pages
 7. Visit your site — the chat widget will appear in the bottom-right corner
 
 ### Manual Installation (via Git)
 
 ```bash
 cd /path/to/wordpress/wp-content/plugins
-git clone https://github.com/YOUR_USERNAME/wp-rag-chatbot.git
+git clone https://github.com/Mahad-007/RAG-AI-Agent-for-wordpress.git
 ```
 
 Then activate the plugin from the WordPress admin.
@@ -116,6 +119,13 @@ Go to **WP RAG Chatbot → Settings → AI Configuration**:
 | Company Phone | Shown when bot can't answer from documents | — |
 | Lead Trigger | Number of user messages before asking for contact info | 3 |
 
+### Site Content Sync Settings
+
+| Setting | Description | Default |
+|---------|-------------|---------|
+| Auto-Sync | Automatically update chatbot when posts are published/edited | Off |
+| Post Types to Sync | Comma-separated list of post types to include | post,page |
+
 ---
 
 ## How It Works
@@ -148,13 +158,24 @@ Response + source documents returned to visitor
 
 ## Document Processing
 
+### DOCX Upload
 1. **Upload** — DOCX file uploaded via admin (max 50MB)
 2. **Parse** — Text extracted from Word XML (headings, paragraphs, tables, lists preserved)
 3. **Chunk** — Text split into ~400-token chunks with 50-token overlap
 4. **Embed** — Each chunk converted to a vector embedding via your selected provider
 5. **Store** — Embeddings stored in your WordPress database as binary-packed floats
 
-Processing happens automatically on upload. Status tracked as: `pending → chunked → processed`.
+Processing happens automatically on upload. Status tracked as: `pending -> chunked -> processed`.
+
+### Site Content Sync
+1. **Extract** — Published posts, pages, products, and custom post types are pulled via WordPress APIs
+2. **Clean** — HTML tags and shortcodes are stripped; content is converted to clean text
+3. **Enrich** — Categories, tags, excerpts, and product metadata (price, SKU) are included
+4. **Chunk & Embed** — Same pipeline as DOCX documents (chunking + vector embeddings)
+
+Site content can be synced manually via the "Sync Site Content" button, or automatically via the auto-sync setting (hooks into `save_post` / `before_delete_post`).
+
+Content sources are tracked with badges: **Upload**, **Post**, **Page**, **Product**, **CPT**, **Site Info**.
 
 ---
 
@@ -192,6 +213,9 @@ POST /wp-json/rag-chatbot/v1/chat
 | GET | `/documents` | List all documents |
 | POST | `/documents` | Upload a new document |
 | DELETE | `/documents/{id}` | Delete a document |
+| POST | `/site-content/sync` | Sync all WordPress site content |
+| GET | `/site-content/status` | Get sync status and counts |
+| DELETE | `/site-content` | Remove all site-synced content |
 | GET | `/leads` | List captured leads |
 | GET | `/conversations` | List conversations |
 | GET | `/analytics` | Dashboard metrics |
@@ -205,13 +229,13 @@ The plugin creates 5 tables on activation (prefixed with your WP table prefix):
 
 | Table | Purpose |
 |-------|---------|
-| `rag_documents` | Document metadata and processing status |
+| `rag_documents` | Document metadata, processing status, source type (`upload`/`site_post`/`site_page`/etc.) |
 | `rag_chunks` | Text chunks with binary-packed embeddings |
 | `rag_conversations` | Chat sessions (UUID-based) |
 | `rag_messages` | Individual messages per session |
 | `rag_leads` | Captured visitor contact info |
 
-All tables are removed on plugin uninstall.
+All tables are removed on plugin uninstall. The `rag_documents` table includes `source` and `source_id` columns to differentiate uploaded documents from synced site content.
 
 ---
 
@@ -229,10 +253,13 @@ All tables are removed on plugin uninstall.
 ## Frequently Asked Questions
 
 **Q: Does the bot use general ChatGPT knowledge?**
-No. The bot answers only from documents you upload. If the answer isn't in your docs, it says so.
+No. The bot answers only from your uploaded documents and synced site content. If the answer isn't in your content, it says so.
 
 **Q: Do I pay per message?**
 No. You pay your AI provider directly based on their pricing. The plugin itself has no per-message fee.
+
+**Q: Does the chatbot know about my WordPress posts and pages?**
+Yes. Click "Sync Site Content" on the Documents page to ingest your published posts, pages, and products. You can also enable auto-sync in Settings to keep it updated automatically.
 
 **Q: Can I use this with Claude or Gemini instead of OpenAI?**
 Yes. All four providers (OpenAI, Anthropic, Google Gemini, OpenRouter) are supported and switchable from the settings page.
@@ -250,6 +277,8 @@ Yes, each site has its own independent installation with its own documents and s
 
 ## Roadmap
 
+- [x] WordPress site content awareness (posts, pages, products, CPTs)
+- [x] Auto-sync on publish/edit/delete
 - [ ] PDF document support
 - [ ] Plain TXT and Markdown support
 - [ ] URL / webpage ingestion
@@ -278,7 +307,7 @@ Pull requests are welcome. For major changes, open an issue first to discuss wha
 ### Local Development Setup
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/wp-rag-chatbot.git
+git clone https://github.com/Mahad-007/RAG-AI-Agent-for-wordpress.git
 cd wp-rag-chatbot
 composer install
 ```

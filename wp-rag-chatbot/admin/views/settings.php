@@ -107,6 +107,28 @@
             </div>
         </div>
 
+        <!-- Site Content Sync -->
+        <div class="wp-rag-card">
+            <h2 class="wp-rag-card-title">
+                <span class="dashicons dashicons-admin-site"></span>
+                Site Content Sync
+            </h2>
+
+            <div class="wp-rag-form-row">
+                <label>
+                    <input type="checkbox" id="wp_rag_auto_sync" name="wp_rag_auto_sync" value="1">
+                    Auto-sync when posts are published or updated
+                </label>
+                <p class="description">Automatically update the chatbot's knowledge when you publish or edit content.</p>
+            </div>
+
+            <div class="wp-rag-form-row">
+                <label for="wp_rag_sync_post_types">Post Types to Sync</label>
+                <input type="text" id="wp_rag_sync_post_types" name="wp_rag_sync_post_types" placeholder="post,page">
+                <p class="description">Comma-separated list of post types to include. Common values: post, page, product</p>
+            </div>
+        </div>
+
         <!-- Widget Customization -->
         <div class="wp-rag-card">
             <h2 class="wp-rag-card-title">

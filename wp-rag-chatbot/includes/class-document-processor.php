@@ -255,7 +255,7 @@ class WP_RAG_Document_Processor {
     /**
      * Chunk extracted sections into token-limited chunks with overlap
      */
-    private function chunk_text($sections) {
+    public function chunk_text($sections) {
         $chunks = [];
         $current_chunk = '';
         $current_heading = '';
@@ -317,7 +317,7 @@ class WP_RAG_Document_Processor {
     /**
      * Get overlap text from the end of a chunk
      */
-    private function get_overlap_text($text) {
+    public function get_overlap_text($text) {
         $words = explode(' ', $text);
         $overlap_word_count = max(10, intval($this->overlap_tokens * 0.75));
         $overlap_words = array_slice($words, -$overlap_word_count);
@@ -327,7 +327,7 @@ class WP_RAG_Document_Processor {
     /**
      * Split a long text into multiple chunks
      */
-    private function split_long_text($text, $heading) {
+    public function split_long_text($text, $heading) {
         $chunks = [];
         $sentences = preg_split('/(?<=[.!?])\s+/', $text);
         $current = '';
@@ -363,7 +363,7 @@ class WP_RAG_Document_Processor {
     /**
      * Estimate token count (rough: ~0.75 tokens per word for English)
      */
-    private function estimate_tokens($text) {
+    public function estimate_tokens($text) {
         $word_count = str_word_count($text);
         return intval($word_count * 1.3);
     }

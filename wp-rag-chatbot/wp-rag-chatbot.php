@@ -3,7 +3,7 @@
  * Plugin Name: WP RAG Chatbot
  * Plugin URI: 
  * Description: AI-powered RAG chatbot that answers from your documents with lead capture.
- * Version: 1.0.0
+ * Version: 1.1.0
  * Author: Muhammad Ahmad Saleem
  * License:
  * Text Domain: wp-rag-chatbot
@@ -16,7 +16,7 @@ if (!defined('ABSPATH')) {
 }
 
 if (!defined('WP_RAG_VERSION')) {
-    define('WP_RAG_VERSION', '1.0.0');
+    define('WP_RAG_VERSION', '1.1.0');
 }
 if (!defined('WP_RAG_PLUGIN_DIR')) {
     define('WP_RAG_PLUGIN_DIR', plugin_dir_path(__FILE__));
@@ -35,6 +35,7 @@ require_once WP_RAG_PLUGIN_DIR . 'includes/providers/class-anthropic-provider.ph
 require_once WP_RAG_PLUGIN_DIR . 'includes/providers/class-google-provider.php';
 require_once WP_RAG_PLUGIN_DIR . 'includes/providers/class-openrouter-provider.php';
 require_once WP_RAG_PLUGIN_DIR . 'includes/class-document-processor.php';
+require_once WP_RAG_PLUGIN_DIR . 'includes/class-site-content-processor.php';
 require_once WP_RAG_PLUGIN_DIR . 'includes/class-embedding-engine.php';
 require_once WP_RAG_PLUGIN_DIR . 'includes/class-rag-engine.php';
 require_once WP_RAG_PLUGIN_DIR . 'includes/class-conversation-manager.php';
@@ -69,6 +70,10 @@ class WP_RAG_Chatbot
 
         // Ensure DOCX uploads are allowed
         add_filter('upload_mimes', [$this, 'allow_docx_upload']);
+
+        // Auto-sync site content when posts are saved or deleted
+        add_action('save_post', [$this, 'handle_post_save'], 10, 2);
+        add_action('before_delete_post', [$this, 'handle_post_delete']);
 
         if (is_admin()) {
             $admin = new WP_RAG_Admin_Pages();
@@ -108,11 +113,15 @@ class WP_RAG_Chatbot
             file_size bigint(20) unsigned DEFAULT 0,
             chunk_count int(11) unsigned DEFAULT 0,
             status varchar(20) DEFAULT 'pending',
+            source varchar(20) DEFAULT 'upload',
+            source_id bigint(20) unsigned DEFAULT NULL,
             error_message text DEFAULT NULL,
             created_at datetime DEFAULT CURRENT_TIMESTAMP,
             updated_at datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
             PRIMARY KEY (id),
-            KEY status (status)
+            KEY status (status),
+            KEY source (source),
+            KEY source_id (source_id)
         ) $charset_collate;";
 
         // Chunks table with embeddings
@@ -200,6 +209,8 @@ class WP_RAG_Chatbot
             'wp_rag_widget_welcome' => 'Hi there! 👋 How can I help you today?',
             'wp_rag_bot_name' => 'AI Assistant',
             'wp_rag_lead_trigger' => 3,
+            'wp_rag_auto_sync' => '0',
+            'wp_rag_sync_post_types' => 'post,page',
         ];
 
         foreach ($defaults as $key => $value) {
@@ -225,7 +236,75 @@ class WP_RAG_Chatbot
      */
     public function init()
     {
-        // Nothing extra needed for now
+        $this->maybe_upgrade_db();
+    }
+
+    /**
+     * Upgrade database schema for existing installations
+     */
+    private function maybe_upgrade_db()
+    {
+        $current_version = get_option('wp_rag_db_version', '1.0.0');
+
+        if (version_compare($current_version, '1.1.0', '<')) {
+            global $wpdb;
+            $table = $wpdb->prefix . 'rag_documents';
+
+            // Check if columns already exist before adding
+            $columns = $wpdb->get_col("DESCRIBE $table", 0);
+
+            if (!in_array('source', $columns)) {
+                $wpdb->query("ALTER TABLE $table ADD COLUMN source varchar(20) DEFAULT 'upload' AFTER status");
+                $wpdb->query("ALTER TABLE $table ADD INDEX source (source)");
+            }
+
+            if (!in_array('source_id', $columns)) {
+                $wpdb->query("ALTER TABLE $table ADD COLUMN source_id bigint(20) unsigned DEFAULT NULL AFTER source");
+                $wpdb->query("ALTER TABLE $table ADD INDEX source_id (source_id)");
+            }
+
+            // Add new default options
+            if (false === get_option('wp_rag_auto_sync')) {
+                add_option('wp_rag_auto_sync', '0');
+            }
+            if (false === get_option('wp_rag_sync_post_types')) {
+                add_option('wp_rag_sync_post_types', 'post,page');
+            }
+
+            update_option('wp_rag_db_version', '1.1.0');
+        }
+    }
+
+    /**
+     * Handle post save — auto-sync if enabled
+     */
+    public function handle_post_save($post_id, $post)
+    {
+        if (defined('DOING_AUTOSAVE') && DOING_AUTOSAVE) return;
+        if (wp_is_post_revision($post_id)) return;
+        if (get_option('wp_rag_auto_sync', '0') !== '1') return;
+
+        // Check if post type is in the configured sync list
+        $sync_types = array_map('trim', explode(',', get_option('wp_rag_sync_post_types', 'post,page')));
+        if (!in_array($post->post_type, $sync_types)) return;
+
+        $processor = new WP_RAG_Site_Content_Processor();
+
+        if ($post->post_status === 'publish') {
+            $processor->sync_post($post_id);
+        } else {
+            // Post was unpublished — remove stale content
+            $processor->delete_post_document($post_id);
+        }
+    }
+
+    /**
+     * Handle post deletion — remove from RAG index
+     */
+    public function handle_post_delete($post_id)
+    {
+        $processor = new WP_RAG_Site_Content_Processor();
+        $processor->delete_post_document($post_id);
     }
 
     /**
